@@ -1,0 +1,19 @@
+{
+  "name": "dokan_ghor-react",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5182",
+    "start": "vite --port 5182",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test shop.test.js"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "vite": "8.3.6"
+  }
+}

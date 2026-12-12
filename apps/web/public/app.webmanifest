@@ -1,0 +1,16 @@
+{
+  "name": "Dokan_Ghor",
+  "short_name": "Dokan_Ghor",
+  "start_url": "/",
+  "display": "standalone",
+  "scope": "/",
+  "theme_color": "#08796c",
+  "background_color": "#f6f7fb",
+  "icons": [
+    {
+      "src": "/shop.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

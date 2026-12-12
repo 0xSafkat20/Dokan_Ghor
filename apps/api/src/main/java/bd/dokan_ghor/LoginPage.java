@@ -1,0 +1,39 @@
+package bd.dokan_ghor;
+
+import org.springframework.http.MediaType;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+class LoginPage {
+    @GetMapping(value="/login",produces=MediaType.TEXT_HTML_VALUE)
+    String login(CsrfToken csrf, @RequestParam(required=false) String error) {
+        return """
+            <!doctype html><html lang="en"><head>
+            <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Log in · Dokan_Ghor</title>
+            <style>
+            *{box-sizing:border-box}body{margin:0;color:#191e32;font:15px/1.5 "Segoe UI",system-ui,sans-serif;
+            background:linear-gradient(115deg,#102e32 0 47%,#e2f1ed 47%);min-height:100vh;display:grid;place-items:center;padding:18px}
+            main{background:white;border:1px solid #e4e7ef;box-shadow:0 10px 50px #24235209;border-radius:20px;
+            width:min(420px,100%);padding:clamp(22px,5vw,38px)}
+            strong{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.7px}
+            svg{background:#08796c;border-radius:11px;width:35px;height:35px;padding:6px}
+            h1{font-size:27px;letter-spacing:-1px;margin:32px 0 4px}p{color:#626b80;margin:0 0 22px}
+            label{font-weight:600}input,button{width:100%;border-radius:10px;padding:12px;font:inherit;font-size:16px}
+            input{border:1px solid #dce0ea;display:block;margin:6px 0 18px;font-weight:400}
+            button{border:0;background:#08796c;color:white;font-weight:600;cursor:pointer}
+            :focus-visible{outline:3px solid #22ac97;outline-offset:2px}[role=alert]{color:#a5322a}
+            </style></head><body><main>
+            <strong><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Dokan_Ghor</strong>
+            <h1>Log in</h1><p>Use your shop account to continue.</p>
+            ERROR_NOTICE
+            <form method="post" action="/login">
+            <input type="hidden" name="_csrf" value="TOKEN_VALUE">
+            <label>Username<input name="username" required autocomplete="username" autocapitalize="none"></label>
+            <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+            <button>Log in</button></form></main></body></html>
+            """.replace("TOKEN_VALUE",csrf.getToken()).replace("ERROR_NOTICE",error==null?"":"<p role='alert'>Sign-in failed. Check your credentials or contact the shop admin.</p>");
+    }
+}

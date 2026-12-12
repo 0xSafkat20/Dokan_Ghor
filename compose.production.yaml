@@ -1,0 +1,36 @@
+services:
+  proxy:
+    image: caddy:2-alpine
+    command: ["caddy","reverse-proxy","--from","${SHOP_DOMAIN:?Set SHOP_DOMAIN}","--to","app:8080"]
+    ports: ["80:80","443:443"]
+    volumes: ["certificates:/data"]
+    depends_on: [app]
+  app:
+    environment:
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${DB_USER:-datatools}
+      PGDATABASE: ${DB_NAME:-datatools}
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes: ["${BACKUP_DIR:?Set BACKUP_DIR}:/backup"]
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        umask 077
+        while true; do
+          file=/backup/shop-$$(date -u +%Y%m%dT%H%M%SZ).dump
+          pg_dump -Fc -f "$$file.partial"
+          pg_restore -l "$$file.partial" >/dev/null
+          mv "$$file.partial" "$$file"
+          echo "Saved $$file"
+          sleep 86400
+        done
+volumes:
+  certificates:

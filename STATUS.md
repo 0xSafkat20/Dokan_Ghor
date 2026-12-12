@@ -1,0 +1,93 @@
+# 1.0.0-rc.1 - 12 December 2026
+
+V8 supplier profiles, payments, returns, outstanding balances and expense reversals. V9 daily drawer locks and exchange links. Added report exports, web installation assets, optional HTTPS and daily dump configuration, and an isolated restore check. See README for acceptance steps. The daily drawer must be opened before sales and refunds.
+
+32 Node tests passed. TypeScript syntax scan, Compose configuration, Maven XML and PowerShell parsing passed. Full React build, Java/PostgreSQL tests, HTTPS, backup restoration, Android and physical print trials remain unverified. No live deployment. Stop at 1.0 release candidate pending acceptance.
+
+# 0.9 in development - Supplier purchase history
+
+Admin Purchases groups existing receipts by exact supplier and invoice. No migration. Spring permission and query tests added but unexecuted. Supplier profiles, payments and audited expense corrections remain pending.
+
+# 0.8.1 - Build verification
+
+- 12 December 2026 - Added PostgreSQL tests for competing cashiers and simultaneous retries. Both check a single stock deduction. Pending Maven and Docker execution.
+
+Aligned Maven and npm versions. Docker now copies a stable JAR filename. GitHub Actions checks Node tests, the React build, Maven verification with PostgreSQL Testcontainers and Docker packaging on pushes and pull requests. Workflow execution and device acceptance remain pending.
+
+# 0.8 · Analytics and operating expenses
+
+Integrated the 0.7 returns branch with the local main commit fff7fe1. Added daily, weekly and monthly net sales, date filters, best sellers, present inventory cost, reorder alerts and an operating expense register. Sales history and demo reports share temporary data.
+
+25 Node tests passed. The Spring tests now include admin reporting, expense retries and denied staff requests. Java and Maven are missing, Docker is offline and the npm registry was unreachable. PostgreSQL migrations, Java compilation, full React build, browser layout and device checks are pending. No production deployment.
+
+Next — validate the pilot on a connected host, then add supplier purchasing records and audited expense corrections.
+
+# 0.7 · Returns and drawer counts
+
+Implemented admin-only receipt lookup, per-unit cash refund records, damaged stock separation, resale of returned units, daily sales and gross profit and single-drawer counts. Updated customer purchase totals and the temporary preview.
+
+19 Node tests passed. Added Spring tests for refund retries, duplicate refunds, resale, permissions, daily totals and drawer differences. Java and Maven are absent and Docker is offline, so database migration and full-stack tests remain pending. Verify on a restored pilot database before use. Dedicated exchange linking and shift locking are still open.
+
+# 0.6 · Customer records and purchase history
+
+Added exact mobile lookup, named customer creation, optional cash-sale links, customer name snapshots and admin-only purchase history. The HTML demo simulates these workflows with temporary data and no authentication.
+
+18 Node tests passed. TypeScript syntax, POM XML, startup script and Compose configuration checked. Spring test coverage added for lookup, purchase linkage and staff access restrictions. Java and Maven remain unavailable, Docker API access denied and Maven repository DNS unavailable. Run database, full type and browser checks before pilot use.
+
+Next — test migration and permissions with synthetic records, then plan returns and drawer reconciliation.
+
+# 0.5 · Responsive frontend
+
+The standalone sample has a desktop catalogue and order summary, mobile order shortcut, illustrated products, quick filters, exact payment and receipt history. The React client has updated navigation, aligned inventory rows, responsive forms, checkout and a matching server-rendered login page.
+
+15 Node tests passed, including simulated preview interactions. TypeScript syntax transpilation passed. The local browser timed out, so visual checks on desktop and mobile remain pending. The full React build, Java and PostgreSQL integration tests also remain pending. Use README for the trial.
+
+# 0.4 · Cash checkout pilot
+
+Phase 1B work started alongside pending 1A verification. The sample preview adds a working cart, stock deduction, cash change, sales counters and a printable demo receipt. The npm launcher tries up to ten additional ports if busy.
+
+The Spring and React source adds unit lookup, duplicate scan prevention, price revision checks, a transactional cash sale with request retries, receipt printing and recent sales per cashier. Added V4 migration and Spring integration test. The two interfaces use separate data.
+
+Local checks — 13 Node tests including simulated preview checkout, TypeScript syntax transpilation, POM XML, Compose and launcher syntax. Java and Maven are absent, Docker denies access and Maven repository DNS is unavailable. The database migration, Spring tests, full React build, multi-counter race, live browser and physical QR printing still need verification. No production deployment.
+
+Next — verify V4 and simultaneous purchase of the last piece, then add customer profiles, returns and cash shift reconciliation.
+
+# 0.3.1 · Local npm preview
+
+Root npm scripts start the sample preview and provide separate Vite commands. The Node server reported listening but localhost requests timed out here. The Windows file fallback opens the preview without networking. Full-stack verification is still pending.
+
+# Milestone 0.3 · 12 December 2026
+
+Phase 1A in development. Added persistent accounts, named staff creation, optional printing, disable and enable controls, self-service password changes, session revocation and account change history. See README before upgrading. The shared staff login is retired.
+
+Passed locally — eight Node tests including login and UTF-8 password checks. Five TypeScript sources passed syntax transpilation. POM XML, startup script syntax and Compose configuration passed.
+
+Pending — no Java or Maven on PATH, Docker API access denied and package registry DNS unavailable. Spring login and PostgreSQL integration tests were written but have not run. Full type checking, browser and printer checks remain open. Do not use live customer data.
+
+Next — verify on a connected Docker host, test account recovery design and begin the checkout slice after the inventory and permission checks pass.
+
+## Earlier milestones
+
+### Milestone 0.2 · 12 December 2026
+
+Phase 1A remains in development. Admin price changes include previous price, new price, actor, timestamp and reason. The V2 migration introduces per-SKU revision checks, a print request log and unit-level label status. Print requests do not prove physical printing. No real stock was imported.
+
+Passed locally — six Node tests (BDT, Dhaka date, price validation and tag revisions), TypeScript syntax transpilation, POM parsing, Compose configuration and startup script parsing.
+
+Pending — the Docker socket denied access, Java and Maven were absent and npm registry DNS failed. PostgreSQL, Spring authorization, stale updates, login, print and camera tests still need a connected environment. No full build or live deployment has been verified.
+
+Next — run Maven verification with Docker, npm build and README trial, then replace the two pilot accounts with named users and session revocation.
+
+## Previous milestone
+
+### Milestone 0.1 · 12 December 2026
+
+Phase 1A is in development. Receive, unique unit generation, A4 QR printing, manual and camera lookup, low stock, role checks and receipt history are implemented in source.
+
+Passed locally — three Node tests, TypeScript syntax transpilation, XML parsing, PowerShell syntax and Compose configuration validation with placeholder settings.
+
+Pending — dependency installation, full TypeScript checks, Java compilation, PostgreSQL migration and integration tests, browser login, actual printer and Android camera trials. Docker engine and Java were unavailable and registry DNS lookups failed in the development environment. Run README verification before accepting this milestone.
+
+Next — complete the end-to-end trial, then add persistent user accounts, print history and controlled price updates before checkout.
+
+The Dokan_Ghor preview lists 14 destinations in previewPages. Edit the groups in Navigation.tsx for the authenticated app. Access controls still apply.

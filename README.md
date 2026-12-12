@@ -1,0 +1,123 @@
+# Dokan_Ghor 1.0.0-rc.1
+
+This is a release candidate for synthetic trials. The HTML demo is independent and does not include the new admin workflows. These steps supersede the historical trial notes below.
+
+### Upgrade and acceptance
+
+1. Back up and restore-test a copy first. Flyway V8 creates supplier profiles using exact receipt names. V9 adds one shop drawer per Dhaka day and exchange links. Schedule the upgrade between business days. Test on a copy before allowing real transactions.
+2. Sign in as admin. Open Returns and enter the opening float before checkout or refunds. Close a previous open day first. Closing records the final count and locks that day permanently. Other employees share the shop drawer. Review recent days for variances.
+3. Under Suppliers create or update a profile. Receive two products with the same supplier and invoice. Check Purchases and the supplier balance. A purchase of BDT 500, a payment of BDT 200 and a returned unit costing BDT 100 should leave BDT 200 due. Verify historical payments separately. Use a distinct reference per entry and reuse it after a timeout. Overpayments create credit. Only available units can be sent back. Supplier payments and expenses are external to the drawer.
+4. Test simultaneous checkout with two sessions. Exactly one sale should succeed for the same piece. For an exchange, refund one line, sell the replacement under the same customer or both as walk-ins, then link the new receipt in Returns. One new receipt per refunded line. The link does not move cash.
+5. In Analytics void an expense with a reason and enter its replacement separately. The original stays in the audit trail and stops affecting the original period. Check Excel XML in Excel and Print / Save PDF in the browser.
+6. Run npm test, npm run web:install, npm run web:build and mvn -f apps/api/pom.xml verify with Java 21 and Docker running. Test login, staff permissions, printing, camera scanning, Android installation, and restore totals on the target equipment.
+
+### Optional HTTPS and backup configuration
+
+Use a dedicated host with DNS pointing to it and ports 80 and 443 available. Set SHOP_DOMAIN to the bare hostname and BACKUP_DIR to a private absolute directory outside the repository on separate storage. Use the same credentials as the local stack. After validation run docker compose -f compose.yaml -f compose.production.yaml up -d --build. Access via the HTTPS hostname. Secure cookies require HTTPS. Install from the Android browser menu. The app requires connectivity and its worker does not cache business data.
+
+The backup container takes a custom PostgreSQL dump on startup and every 24 hours while running. Monitor backup logs and available space, keep encrypted off-host copies and manage retention. Run ./scripts/verify-restore.ps1 -Dump 'path-to-file.dump' with a trusted V8 or newer dump. It restores into a disposable network-isolated container. Compare stock and gross sales with the source snapshot. Keep credentials separately. No deployment or backup is activated by editing these files.
+
+## Prior pilot notes
+
+A single-shop inventory prototype for local evaluation with synthetic data. Java 21, Spring Boot, PostgreSQL, Flyway, Spring Security, Spring Data JPA for product reads and JDBC for transactional stock posting and reporting. React and TypeScript run in the same origin as the API. No independent Node server is needed at runtime.
+
+## Local npm preview (temporary data)
+
+The npm preview sources are preview/index.html, preview/style.css and preview/app.js. Run npm run build to regenerate Dokan_Ghor-Preview.html. In the extracted project root, run npm run dev with Node.js 22.18+ and open http://127.0.0.1:5180/ in your browser. No npm install or Docker is needed for the sample inventory. Stop with Ctrl+C. If PowerShell blocks npm.ps1 use npm.cmd run dev. On Windows, npm run preview:file opens the HTML directly without localhost. If the port is occupied, use the URL printed in the terminal. The demo supports search, category and low-stock filtering, a cart, cash payment and a printable sample receipt. Reloading clears demo sales.
+
+For the React development UI start the Docker application below first, then run npm run web:install and npm run web:dev at the project root. Open http://127.0.0.1:5174/login to sign in. Vite forwards authentication and API requests to Spring Boot on port 8080. These commands need package registry access for installation. Run npm test for local checks.
+
+## Windows quick start for the full stack
+
+1. Extract the ZIP into a private folder outside shared or synced storage. Start Docker Desktop with Linux containers. The initial build needs internet for Docker images, npm and Maven.
+2. In PowerShell in the extracted project folder run `./start.ps1`. It generates random local credentials in .env on first use. Keep .env private. If the script cannot run, create a local .env manually with SHOP_NAME, DB_PASSWORD, and ADMIN_PASSWORD on separate KEY=value lines. Use two distinct random passwords of 24 ASCII letters and digits or more, up to 72 bytes. Run `docker compose up --build -d`.
+3. Check `docker compose logs -f app` for successful startup. Open http://localhost:8080 and use username admin with ADMIN_PASSWORD from .env on first boot. Edit SHOP_NAME in .env as UTF-8 and run `docker compose up -d` to change printed branding. Keep DB_PASSWORD unchanged after first database initialization.
+4. Stop with `docker compose down`. Keep the database volume and .env. The volume is persistent storage, not a backup.
+
+## Try the first workflow
+
+| Field | Example input |
+|---|---|
+| SKU / name / category | BAG-BLU / Blue bag / Bags |
+| Retail / unit cost | 850 / 600 |
+| Quantity / threshold | 10 / 3 |
+| Supplier / invoice | Demo / P-17 |
+| Received | Today's Dhaka date |
+
+- As admin, open Receive. Post the sample once. Expected output is 10 available units with different QR tokens, each priced at ৳850.00. The label view preselects the new receipt. Print to PDF on A4 at actual size with browser headers disabled. Test one sheet before bulk printing.
+- Use Scan to read a printed QR or type the numeric unit code without #. A QR contains a random unit UUID for the in-app scanner. Price lookup leaves stock unchanged.
+- Repeating the same supplier, invoice and SKU returns a conflict. The pilot supports one line per SKU per supplier invoice. Check stock after connection errors before entering another reference. Use the existing product dropdown for replenishment.
+- Create a personal account in Team. Sign out and log in with it. Staff can look up prices and request labels if allowed. Purchase cost and receiving are restricted to admin. Check automatic refresh after 15 seconds in a separate browser profile.
+
+## Verification
+
+- Node 22.18+ or 24+ from the project root — `node --test tests/money.test.mjs tests/pricing.test.mjs tests/accounts.test.mjs`.
+- Java 21, Maven and a running Docker engine from apps/api — `mvn verify`. Testcontainers starts an isolated PostgreSQL instance. The Docker image build skips test execution.
+- From apps/web — `npm install` then `npm run build` for a full type check and production bundle. Generate and review the dependency lockfile on the first connected build.
+- From root — `docker compose config --quiet` after setting the environment and `docker compose up --build` for an end-to-end trial.
+
+## Scope and remaining gates
+
+Loopback only. An Android phone cannot access the desktop's localhost. For phone testing, set up a trusted HTTPS origin on a private network with a reverse proxy pointing to the loopback app, forwarding the original host and scheme. Test camera permission in the browser. The responsive web UI is included. PWA installation, offline support and an APK remain planned.
+
+This development build uses one database-backed administrator and named staff accounts, one stock location, whole pieces and a simplified receipt-based ledger. No production credentials or live customer data should be used. Before real use add login throttling, admin MFA, physical print confirmation, shop-scoped records, separate migration credentials, backups and restore drills. Admin cash returns are included in V6. Supplier master records, dues and analytics remain in the roadmap.
+
+The master plan describes the target architecture. This pilot uses npm and Maven in Docker instead of a pnpm workspace and Maven Wrapper. Current checks are listed in STATUS.md.
+
+## Version 0.2 trial
+
+Keep the same Compose project name and volume when upgrading. Back up the pilot database and verify restoration before applying Flyway V2 and V3. Existing units start with no print record. Keep the original .env private. Run docker compose up --build -d in the original project directory with the updated source.
+
+1. Print the BAG-BLU labels from the sample using the app button. Print requests count even if the browser dialog is cancelled.
+2. As admin, open Edit price and change ৳850 to ৳920 with a reason. Check the old and new values on reopening Edit price. Quantity must remain 10.
+3. Look up an original unit code. Expect ৳920 and a replacement notice. Open View labels, select missing or outdated tags, and print the selected pieces. Check the physical sheets. Manually select the same units again if printing failed.
+4. Try submitting a stale price change or label batch from a second browser. Expect a conflict and refresh prompt. Staff with printing permission may request labels but cannot edit prices or read price history.
+
+## Version 0.3 account trial
+
+- For an upgrade keep the same Compose project, data volume and .env. Back up the database before migrating. The old shared staff login is retired. Its historical activity remains recorded as staff. Remove STAFF_PASSWORD from .env. The first startup with an empty shop_users table creates admin from ADMIN_PASSWORD. Later .env edits do not reset a password.
+- In Password change the initial admin password, save it privately and sign in again. There is no self-service recovery yet. Use only synthetic data. Passwords require at least 12 characters and a maximum of 72 UTF-8 bytes.
+- Under Team create a personal login such as rafi_01, with printing off. Share the initial password privately and have the employee change it. Staff may use inventory and lookup. Printing is the only optional permission in this release.
+- In another browser profile sign in as that employee. Enable printing from Team. On the next server request the old session must end. Sign in again to check labels. Repeat with Disable and confirm that login is denied. Use Sign out everywhere to revoke a staff member's sessions without disabling access.
+- Check the last 50 account changes under Team. They cover creation, permission edits, password changes and session revocation. No password or hash is returned in these rows. Login tracking, password recovery, mandatory first-login reset and additional administrators remain future work.
+
+## Version 0.4 cash trial
+
+Preview — refresh the running preview page, or use npm run dev once and open the address printed in the terminal. Add two blue backpacks, enter 2000 and confirm. Check the sample receipt for 1700 total and 300 change. Check stock is 8. This page has no real payments or database.
+
+Spring Boot pilot — back up the test database before starting the updated Compose project with the same volume. Flyway V4 adds cash sales and line snapshots and changes the movement primary key. After login, open Sell and scan two distinct available QR tags or enter their unit numbers. Confirm the cash sale, then print the receipt. Each cashier sees their own 30 most recent sales. If the response is interrupted, retry in the same tab without taking cash twice. If the tab closes, check history and unit status before repeating any action. Cart and retry state live in memory.
+
+Only full cash payments for walk-in sales are supported. Maximum 100 units per sale. No live business use until the database migration, concurrent checkout, restoration, permissions, printing, returns and shift reconciliation have been tested.
+
+## Interface trial · 0.5
+
+Open Dokan_Ghor-Preview.html directly for the standalone point of sale. Filter the catalogue, add a product, change quantities, try Exact amount, and open Sales history to reprint a sample receipt. On narrow screens View order jumps to cash entry. Sample sales reset on refresh.
+
+The React app uses real unit numbers or QR tags for sales. Its Checkout screen keeps unit scanning separate from inventory viewing. Test sign-in, stock filters, label printing and cash checkout with a pilot database. Verify layouts at 360, 768, 1024 and 1440 CSS pixels, keyboard navigation, and browser print preview. A4 labels and receipts have separate print rules.
+
+## Customer trial · 0.6
+
+Demo — expand Customer in Current order. Use the fictional test number 01700 000000, choose Find customer and save a sample name. Complete a cash sale. Search again with ০১৭০০০০০০০০ and open History. A new sale defaults to walk-in. Refresh clears all demo records. Never enter real customer information in the preview.
+
+Spring pilot — back up and restore-test the database before Flyway V5. In Customers search by an exact Bangladesh mobile number, create or select a person, and choose Use at checkout. Staff and administrators can create profiles. Only administrators can view the last 30 linked purchases per profile. Search results show a name and the last four digits. Different names can share a phone. Identical name/number pairs cannot be duplicated. Only name and mobile are collected. Receipts show the name without the phone. Previous cash sales stay anonymous. Customer editing, consent, outreach and credit remain pending.
+
+## Returns and drawer trial · 0.7
+
+Open Dokan_Ghor-Preview.html or run npm run dev. Sell two blue backpacks, then open Sales history → Returns. Restock one for a sample refund of ৳850. Stock rises from 8 to 9. The remaining net sale is ৳850. With opening cash ৳100 and counted cash ৳945 the drawer is short ৳5. Return the second as damaged and verify sellable stock stays at 9. The demo resets on refresh.
+
+Before using V6, back up the database and rehearse restoring it. V6 changes the sale item key to permit resale. In the Spring pilot, sign in as admin, select Returns, enter the original receipt number and match the printed unit code. Choose condition, record a reason and confirm. The app records a cash refund only. Check the receipt status before handing over cash, especially after a connection failure. Each receipt line can be refunded once. For a replacement, process a return and a separate new sale. Automatic exchange links are pending.
+
+Daily summaries use Asia/Dhaka dates. Cash counts are shop-wide snapshots for one drawer with no other inflows or withdrawals. Profit equals net merchandise sales minus original unit costs net of reversed costs. Damage write-offs and operating expenses are excluded. The damaged count includes units held from prior days.
+
+## Analytics trial · 0.8
+
+In the standalone preview, sell two blue backpacks and return one through Sales history. Open Analytics and record a sample ৳50 operating expense. Expect ৳850 net sales, ৳250 gross profit and ৳200 after expenses. Use Apply dates after changing the date range or grouping. Sample data resets on reload.
+
+In the full application administrators can use Analytics after the V7 migration. Back up and test restoration before migrating. Reporting includes the start and end dates in Asia/Dhaka, up to 366 days. Weeks begin Monday. A partial first week can be labeled with a Monday before the start date. Only in-range transactions contribute. Refunds reverse the original selling price and cost on the return date. Best sellers use net units sold. Stock valuation uses available units at actual purchase cost now, independently of the date range. Low-stock alerts appear in the app only.
+
+Record only expenses paid outside the drawer. The report deducts them from gross profit without changing cash counts. After-expense totals exclude damage write-offs and taxes. Use the Void button to reverse a saved expense. Verify entries before saving and use fictional data until the end-to-end checks pass.
+
+## Purchase history trial (0.9 in development)
+
+In the full app receive two different SKUs under the same supplier and invoice. Open Purchases as admin, search by invoice and expand the result. Check both receipt dates and the sum of quantity times cost. A second supplier using that invoice number must appear separately. Staff must receive HTTP 403 from GET /api/v1/receipts/purchases. Supplier names are grouped by exact spelling.
+New Windows installations use dokan_ghor for DB_NAME and DB_USER. Existing installations without these settings keep their original database defaults. Preserve the Compose project name and database volume when upgrading.

@@ -1,0 +1,15 @@
+{
+  "name": "dokan_ghor",
+  "version": "1.0.0-rc.1",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/preview.mjs",
+    "start": "node scripts/preview.mjs",
+    "web:install": "npm --prefix apps/web install",
+    "web:dev": "npm --prefix apps/web run dev",
+    "web:build": "npm --prefix apps/web run build",
+    "test": "node --test tests/money.test.mjs tests/pricing.test.mjs tests/accounts.test.mjs tests/preview.test.mjs tests/cart.test.mjs tests/phone.test.mjs tests/analytics.test.mjs tests/release.test.mjs tests/purchases.test.mjs",
+    "preview:file": "npm run build && powershell.exe -NoProfile -Command \"Start-Process -FilePath './Dokan_Ghor-Preview.html'\"",
+    "build": "node scripts/build-preview.mjs"
+  }
+}

@@ -13,20 +13,21 @@ class LoginPage {
             <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
             <title>Log in · Dokan_Ghor</title>
             <style>
-            *{box-sizing:border-box}body{margin:0;color:#191e32;font:15px/1.5 "Segoe UI",system-ui,sans-serif;
-            background:radial-gradient(ellipse at 75% 20%,#533ca3,transparent 65%),#181a36;min-height:100vh;display:grid;place-items:center;padding:18px}
-            main{background:white;border:1px solid #e4e7ef;box-shadow:0 10px 50px #05172142;border-radius:8px;
+            *{box-sizing:border-box}body{margin:0;color:#14231c;font:15px/1.5 "Segoe UI",system-ui,sans-serif;
+            background:radial-gradient(circle at 77% 45%,#467d57,transparent 38%),linear-gradient(110deg,#09261d,#164931);min-height:100vh;display:grid;place-items:center;padding:18px}
+            main{background:white;border:1px solid #dce3db;box-shadow:0 10px 50px #05172142;border-radius:22px;
             width:min(420px,100%);padding:clamp(22px,5vw,38px)}
             strong{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.7px}
-            svg{background:#6546e8;border-radius:11px;width:35px;height:35px;padding:6px}
-            h1{font-size:27px;letter-spacing:-1px;margin:32px 0 4px}p{color:#626b80;margin:0 0 22px}
-            label{font-weight:600}input,button{width:100%;border-radius:6px;padding:12px;font:inherit;font-size:16px}
-            input{border:1px solid #dce0ea;display:block;margin:6px 0 18px;font-weight:400}
-            button{border:0;background:#6546e8;color:white;font-weight:600;cursor:pointer}
-            :focus-visible{outline:3px solid #9077ed;outline-offset:2px}[role=alert]{color:#a5322a}
+            svg{background:#147048;border-radius:11px;width:35px;height:35px;padding:6px}
+            h1{font-size:27px;letter-spacing:-1px;margin:32px 0 4px}p{color:#526357;margin:0 0 22px}
+            label{font-weight:600}input,button{width:100%;border-radius:12px;padding:12px;font:inherit;font-size:16px}
+            input{border:1px solid #dce3db;background:#fafbf8;accent-color:#147048;display:block;margin:6px 0 18px;font-weight:400}
+            button{border:0;background:#112f24;border-radius:30px;color:white;font-weight:600;cursor:pointer}
+            button:enabled:hover{background:#9afaaf;color:#112f24}button:disabled{cursor:default;opacity:.65}
+            :focus-visible{outline:3px solid #289d76;outline-offset:2px}[role=alert]{color:#a5322a}
             </style></head><body><main>
             <strong><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Dokan_Ghor</strong>
+            <path d="M3 9l3-6h12l3 6M4 11v10h16V11Z" fill="white"/><path d="M9 14a3 3 0 0 0 6 0" stroke="#147048"/></svg>Dokan Ghor</strong>
             <h1>Staff login</h1><p>Sign in with your own account to open your workspace.</p>
             ERROR_NOTICE
             <form method="post" action="/login">

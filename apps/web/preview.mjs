@@ -7,7 +7,7 @@ import {fileURLToPath} from "node:url"
 const root=fileURLToPath(new URL(".",import.meta.url))
 const date=new Date(Date.now()+21600000)
 const day=n=>new Date(date.getTime()-86400000*n).toISOString().slice(0,10)
-const stock=[["Canvas tote","Bags",850,16],["Linen shirt","Apparel",1490,3],["Leather wallet","Accessories",1100,8],["Travel backpack","Bags",2350,11],["Cotton polo","Apparel",990,2],["Woven belt","Accessories",650,12]].map(([name,category,price,qty],i)=>({name,category,sku:"DG-10"+i,price:price*100,qty,reorder:4,revision:0,published:true,valuation:price*qty*60,threshold:4}))
+const stock=[["Canvas tote","Bags",850,16],["Linen shirt","Apparel",1490,3],["Leather wallet","Accessories",1100,8],["Travel backpack","Bags",2350,11],["Cotton polo","Apparel",990,2],["Woven belt","Accessories",650,12],["Linen shirt","Apparel",1490,4],["Linen shirt","Apparel",1590,2]].map(([name,category,price,qty],i)=>({name,category,size:["","M","","","XL","32","S","L"][i],colour:name==="Linen shirt"?"Olive":"",sku:"DG-10"+i,price:price*100,qty,held:i===1?1:0,owned:qty+(i===1?1:0),reorder:4,revision:0,published:true,valuation:price*(qty+(i===1?1:0))*60,threshold:4}))
 const week=[6250,8300,5100,12300,9400,14850,10650].map((n,i)=>({day:day(6-i),net:n*100}))
 const month=week.filter(r=>r.day.startsWith(day(0).slice(0,7)))
 const recent=month.slice().reverse().map(({day,net},i)=>({number:1087-i,sold_at:day+"T06:15:00Z",cashier:"sami",total:net,tendered:net,delivery:0,source:"Shop",change_due:0}))

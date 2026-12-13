@@ -43,8 +43,10 @@ function Trend({data}:{data:Summary}){
    </div>
  </article>
 }
-type Item={name:string,sku:string,category:string,qty:number,reorder:number}
+type Item={name:string,sku:string,category:string,qty:number,reorder:number,held?:number,owned?:number}
 function Mix({stock,visit}:{stock:Item[],visit:Props["visit"]}){
+ const held=stock.reduce((sum,p)=>sum+(p.held??0),0)
+ const owned=stock.reduce((sum,p)=>sum+(p.owned??p.qty),0)
  const sums=new Map<string,number>()
  stock.forEach(p=>sums.set(p.category,(sums.get(p.category)||0)+p.qty))
  const list=Array.from(sums).sort((a,b)=>b[1]-a[1])
@@ -53,10 +55,15 @@ function Mix({stock,visit}:{stock:Item[],visit:Props["visit"]}){
  const colors=["var(--accent)","#19b8a2","#f6b34d","#679dfa","#ec799f"]
  let start=0
  const slices=list.map(([_,n],i)=>{const from=start;start+=n*100/(total||1);return colors[i]+" "+from+"% "+start+"%"}).join(",")
- return <article className="dgCard"><div className="dgFlex"><h2>Inventory mix</h2><button className="dgLink" onClick={()=>visit("Inventory")}>View all ↗</button></div>
- <div className="dgCaption">Available units by category</div>
- <div className="dgMix"><div className="dgRing" style={{background:total?"conic-gradient("+slices+")":"var(--line)"}}><div><b>{total}</b>Units</div></div>
- <div>{list.map(([label,n],i)=><div key={i}><i style={{background:colors[i]}}/>{label}<b>{n}</b></div>)}{!list.length&&"No stock yet"}</div></div></article>
+ return <article className="dgCard dgStock"><div className="dgFlex"><h2>Stock overview</h2><button className="dgLink" onClick={()=>visit("Inventory")}>View all ↗</button></div>
+ <div className="dgCaption">Available pieces by category</div>
+ <div className="dgMix"><div className="dgRing" style={{background:total?"conic-gradient("+slices+")":"var(--line)"}}><div><b>{total}</b>Available</div></div>
+ <div>{list.map(([label,n],i)=><div key={i}><i style={{background:colors[i]}}/>{label}<b>{n}</b></div>)}{!list.length&&"No stock yet"}</div></div>
+ <div className="dgAvailability">
+   <button onClick={()=>visit("Inventory")}><span>Owned</span><b>{owned}</b></button>
+   <button onClick={()=>visit("Free")}><span>Available</span><b>{total}</b></button>
+   <button onClick={()=>visit("Held")}><span>Reserved</span><b>{held}</b></button>
+ </div></article>
 }
 type Props={stock:Item[],theme:typeof import("./Studio").defaults,session:{admin:boolean,user:string,sell:boolean,orders:boolean},visit:(page:string)=>void}
 export function Dashboard({session,visit,stock,theme}:Props){
@@ -81,7 +88,7 @@ export function Dashboard({session,visit,stock,theme}:Props){
 
  const low=stock.filter(p=>p.qty<=p.reorder).sort((a,b)=>a.qty-b.qty)
  return <div className="dgHome">
- {error&&<p role="alert">{error}</p>}
+ {error&&<p role="alert">{error} <button onClick={()=>refresh(v=>v+1)}>Retry</button></p>}
  {!data&&!error&&<p role="status">Loading sales…</p>}
  {data&&<>
  <div className="dgFlex dgHeading"><div><h1>{admin?"Dashboard":"Welcome, "+(profile?.full_name||user)}</h1><div className="dgCaption">{new Date(data.day+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Dhaka"})} · Dhaka</div></div>

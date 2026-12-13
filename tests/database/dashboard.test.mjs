@@ -30,7 +30,28 @@ test('upgrade retail records and scope Dhaka summaries to the signed-in seller',
       SELECT s.id,u.token,u.code,'A','Bag',500,300,gen_random_uuid(),'2026-12-13 02:00Z','sami','AVAILABLE','test'
       FROM cash_sales s CROSS JOIN units u WHERE s.payload='first';
    `)
+   if(file.startsWith('V14_'))await db.exec(`
+    UPDATE receipts SET qty=2 WHERE sku='A';
+    INSERT INTO units(token,receipt_id) SELECT gen_random_uuid(),id FROM receipts WHERE sku='A';
+    INSERT INTO staff_months(login,period,salary,target,commission_bp,paid_at,paid_by,paid_commission,paid_net)
+      VALUES ('rafi','2026-11-01',8000,0,0,now(),'sami',0,8000);
+    INSERT INTO web_orders(id,buyer,phone,address,state,placed_at) VALUES
+      (gen_random_uuid(),'Later','+8801711111112','Dhaka','CONFIRMED','2026-12-02'),
+      (gen_random_uuid(),'Earlier','+8801711111113','Dhaka','CONFIRMED','2026-12-01');
+    INSERT INTO web_lines SELECT id,'A',CASE WHEN buyer='Earlier' THEN 1 ELSE 2 END,500 FROM web_orders;
+   `)
    await db.exec(readFileSync(new URL(file,migrations),'utf8'))
+ }
+ assert.deepEqual((await db.query('SELECT buyer FROM units JOIN web_orders ON reserved_for=id')).rows,[{buyer:'Earlier'}])
+ assert.deepEqual((await db.query("SELECT paid_net,expense_id FROM staff_months WHERE login='rafi'")).rows,[{paid_net:8000,expense_id:null}])
+ assert.equal((await db.query('SELECT count(*) AS n FROM sale_items WHERE returned_at IS NOT NULL')).rows[0].n,1)
+ for(const source of ['Analytics','Inventory']){
+   const java=readFileSync(new URL('java/bd/dokan_ghor/'+source+'.java',root),'utf8')
+   const sql=java.split('"""').find(part=>part.includes('AS owned'))
+   const [item]=(await db.query(sql)).rows
+   assert.deepEqual([item.qty,item.held,item.owned],[1,1,2],source)
+   if(source==='Analytics')assert.equal(Number(item.valuation),600)
+   else assert.equal('valuation' in item,false)
  }
  assert.equal((await db.query('SELECT count(*) FROM employees')).rows[0].count,2)
  assert.equal((await db.query('SELECT bool_and(can_sell AND can_orders) AS kept FROM shop_users')).rows[0].kept,true)

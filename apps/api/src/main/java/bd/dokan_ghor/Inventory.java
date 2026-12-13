@@ -101,7 +101,9 @@ class Inventory {
     List<Map<String,Object>> stock() {
         return db.queryForList("""
             SELECT v.sku,v.name,v.category,v.garment_size AS size,v.colour,v.photo IS NOT NULL AS photographed,v.price,v.revision,v.published,v.reorder_level AS reorder,
-                count(u.token) FILTER (WHERE u.status='AVAILABLE' AND u.reserved_for IS NULL) AS qty
+                count(u.token) FILTER (WHERE u.status='AVAILABLE' AND u.reserved_for IS NULL) AS qty,
+                count(u.token) FILTER (WHERE u.reserved_for IS NOT NULL) AS held,
+                count(u.token) FILTER (WHERE u.status='AVAILABLE') AS owned
             FROM variants v JOIN receipts r USING(sku)
             JOIN units u ON u.receipt_id=r.id GROUP BY v.sku ORDER BY v.name
             """);
@@ -112,7 +114,7 @@ class Inventory {
                                   @RequestParam(required=false) String code) {
         String query="""
             SELECT u.last_print_revision,v.revision,u.token,u.code,CASE WHEN u.reserved_for IS NULL THEN u.status ELSE 'RESERVED' END AS status,v.sku,v.name,v.category,v.price,
-                r.received,r.id AS receipt
+                r.received,r.id AS receipt,v.garment_size AS size,v.colour
             FROM units u JOIN receipts r ON r.id=u.receipt_id
             JOIN variants v ON v.sku=r.sku
             """;

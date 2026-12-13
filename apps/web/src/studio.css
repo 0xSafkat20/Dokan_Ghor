@@ -1,5 +1,5 @@
 @media screen{
-html:root{--accent:#6546e8;--canvas:#f6f7fb;--corner:8px;--ink:#191e32;--muted:#657087;--line:#e4e7ee;--tint:color-mix(in srgb,var(--accent) 9%,white);--shadow:0 2px 3px #13213d04;--gap:18px;--pad:21px;--rail:226px}
+html:root{--accent:#147048;--canvas:#fafbf8;--corner:15px;--ink:#14231c;--muted:#526357;--line:#dce3db;--tint:color-mix(in srgb,var(--accent) 9%,white);--shadow:0 2px 3px #13213d04;--gap:18px;--pad:21px;--rail:226px}
 html[data-dense=true]{--gap:10px;--pad:14px}
 html body{background:var(--canvas);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,sans-serif}
 body :is(article,.row,.panel,details,aside,.entry,.productChooser,input,select,textarea,button,.cover,.monogram){border-radius:var(--corner)!important}
@@ -112,3 +112,210 @@ body .shop button:not(.reset,.quantity button){background:var(--accent)}
 }
 
 @media screen{body main header a{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none}body main header a:hover{text-decoration:underline}body .dgHome .dgSwitch button[aria-pressed=true]{color:var(--accent)}body .dgHome .dgPlot button{min-height:0}body .rail .dgBottom .shopLink{margin:0}body .rail .dgBottom button{border:0}body .rail .menuToggle{margin:0}body .rail .railTitle{line-height:1.2}body .dgHome .dgCard{overflow:hidden}body .rail .toolSearch:focus{background:white}body .rail details[open]>summary{border:0;margin:0;padding:10px 12px}body:has(.shop) header strong{color:var(--ink)}body .dgStudio .dgFlex button{min-width:32px}body .dgStudio .dgFlex input{min-width:0}body .shop header a{color:var(--accent)} }
+
+@media screen {
+ .dgStock .dgMix{min-height:162px;gap:5%}
+ .dgStock .dgRing{max-width:144px}
+ .dgStock .dgMix>div+div div{overflow-wrap:anywhere}
+ .dgAvailability{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+ body .dgHome .dgAvailability button{display:grid;gap:3px;min-width:0;padding:8px 4px;border:1px solid var(--line);background:var(--bg,#f6f7fb);color:var(--ink);text-align:center;justify-items:center;font-size:12px}
+ body .dgHome .dgAvailability button:hover,body .dgHome .dgAvailability button:focus-visible{background:var(--tint);border-color:var(--accent)}
+ .dgAvailability b{font-size:18px;font-variant-numeric:tabular-nums}
+ .dgAvailability button:nth-child(2) b{color:#08795e}
+ .dgAvailability button:last-child b{color:#a55409}
+ body main[data-view="Inventory"] aside select{min-width:0;max-width:100%}
+ @media(max-width:600px){
+  body main[data-view="Inventory"] aside{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  body main[data-view="Inventory"] aside :is(input,select){width:100%;min-height:44px}
+  .dgStock .dgFlex,.dgHome .dgCaption{flex-wrap:wrap}
+  .dgStock .dgMix{min-height:144px}
+  body .dgHome .dgAvailability button{font-size:11px}
+ }
+}
+
+/* Shared action palette. Brand follows Appearance. Keep receipts and labels unchanged. */
+@media screen {
+ main[data-view] {
+  --brand-ink:color-mix(in srgb,var(--accent) 65%,#09261d);
+  --positive:#08735e;
+  --info:#2053b5;
+  --warning:#984600;
+  --danger:#b12843;
+  width:100%;max-width:1536px;box-sizing:border-box;margin-inline:auto;
+  padding-inline:clamp(20px,3vw,48px);font-variant-numeric:tabular-nums;
+ }
+ body main[data-view]>header {margin:0 0 20px;padding:12px 0;align-items:center;gap:10px;flex-wrap:wrap}
+ main[data-view] :is(button,summary,a,input,select,textarea):focus-visible {
+  outline:3px solid var(--brand-ink);outline-offset:3px
+ }
+ main[data-view] button:disabled {opacity:.55;cursor:not-allowed}
+ body main[data-view] .rail button.active {
+  background:var(--brand-ink);color:white;box-shadow:0 3px 8px #312b711a
+ }
+ body main[data-view] .rail button.active svg {color:inherit}
+ body main[data-view] .rail :is(button,summary,.shopLink) {min-height:42px}
+ body main[data-view] .rail .dgBottom button {color:var(--brand-ink);background:var(--tint)}
+ body main[data-view] .rail .shopLink {color:var(--positive);background:#e1f7ef;margin-top:6px;border-radius:var(--corner)}
+ body main[data-view] button.active:not(.rail button),body main[data-view] button[data-tone=success] {
+  background:var(--brand-ink);border-color:transparent;color:white;font-weight:650;min-height:40px
+ }
+ body main[data-view] button[data-tone=success] {background:var(--positive)}
+ main [data-tone=danger] {--tone:var(--danger)}
+ main [data-tone=info] {--tone:var(--info)}
+ main [data-tone=warning] {--tone:var(--warning)}
+ body main[data-view] :is(button[data-tone]:not([data-tone=success]),.dgLink,.dgControls button:not(.active),header button,.listTitle button,aside button:not(.active,.rail button,[data-tone])) {
+  color:var(--tone,var(--brand-ink));background:color-mix(in srgb,currentColor 8%,white);
+  border:1px solid color-mix(in srgb,currentColor 20%,white);font-weight:600;min-height:36px;padding:8px 12px
+ }
+ body main[data-view] :is(button.active,button[data-tone],.dgLink,.dgControls button,header button,aside button):enabled:hover {filter:brightness(.93)}
+ body main[data-view] .dgControls span {background:#fff1da;color:var(--warning);border-radius:var(--corner);display:inline-flex;align-items:center}
+ body main[data-view] .dgControls .dgOpen {color:var(--positive);background:#def7ed}
+ .dgMetrics>button:nth-child(1),.metrics>article:nth-child(3),.dgAvailability button:first-child {--tone:var(--brand-ink)}
+ .dgMetrics>button:nth-child(2),.metrics>article:first-child,.dgAvailability button:nth-child(2) {--tone:var(--positive)}
+ .dgMetrics>button:nth-child(3) {--tone:var(--info)}
+ .dgMetrics>button:nth-child(4),.metrics>article:nth-child(2),.dgAvailability button:last-child {--tone:var(--warning)}
+ body main[data-view] :is(.dgMetrics>button,.metrics>article,.dgAvailability button) {
+  background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 11%,white),color-mix(in srgb,var(--tone) 3%,white));
+  border:1px solid color-mix(in srgb,var(--tone) 21%,white);color:var(--ink);min-width:0
+ }
+ body main[data-view] :is(.dgMetrics,.dgAvailability) button:enabled:hover {border-color:var(--tone);box-shadow:0 3px 10px #19255b12}
+ body main[data-view] .dgMetrics button span {color:var(--tone);font-weight:650}
+ body main[data-view] .dgMetrics button svg {background:var(--tone);color:white;flex:none}
+ body main[data-view] .dgAvailability button b {color:var(--tone)}
+ body main[data-view] .dgSwitch button[aria-pressed=true] {background:var(--brand-ink);color:white}
+ body main[data-view] .dgSwitch button {padding:6px 12px;min-height:32px}
+ body main[data-view=Inventory] .metrics article>span {background:var(--tone);color:white}
+ body main[data-view=Inventory] .stockRow>span {border-radius:var(--corner);padding:7px 11px}
+ .dgHome .dgStock {display:flex;flex-direction:column}
+ .dgHome .dgStock .dgMix {flex:1}
+ .dgHome .dgStock .dgMix>div+div div {font-size:13px;line-height:1.4}
+ .dgHome .dgStock .dgMix>div+div div b {font-size:15px}
+ .dgHome .dgTable :is(td,th):last-child {text-align:right}
+ .dgHome .dgFlex {flex-wrap:wrap}
+ .dgHome .dgItem>div,.productName>div {min-width:0;overflow-wrap:anywhere}
+ body main[data-view=Inventory] aside {display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px}
+ body main[data-view=Inventory] aside :is(input,select) {width:100%;min-width:0;height:44px;margin:0}
+ body main[data-view=Inventory] .stockRow .actions {max-width:none;justify-content:flex-end;gap:6px}
+ body main[data-view=Inventory] .stockRow .actions button {margin:0;min-height:38px;padding:8px 10px;font-size:13px}
+ @media(min-width:881px) {
+  body main[data-view=Inventory] .stockRow {grid-template-columns:minmax(160px,1.55fr) minmax(106px,.7fr) minmax(133px,1fr) minmax(294px,1.3fr);align-items:center;gap:16px}
+  body main[data-view=Inventory] .stockRow>strong {text-align:left}
+  body main[data-view=Inventory] .stockRow:has(.actions:empty) {grid-template-columns:minmax(0,1fr) 116px 144px}
+  body main[data-view=Inventory] .stockRow .actions:empty {display:none}
+  body main[data-view=Inventory] .stockRow>:is(span,div.actions) {grid-column:auto;grid-row:auto}
+ }
+ @media(max-width:880px) {
+  body main[data-view=Inventory] .stockRow {grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  body main[data-view=Inventory] .stockRow>span {grid-column:1/-1;grid-row:2}
+  body main[data-view=Inventory] .stockRow .actions {grid-column:1/-1;grid-row:3;justify-content:flex-start;justify-self:stretch}
+  body main[data-view=Inventory] .stockRow .actions:empty {display:none}
+ }
+ @media(max-width:680px) {
+  body main[data-view] {padding-inline:12px}
+  body main[data-view]>header {min-height:0;margin-bottom:10px}
+  body main[data-view] .rail {margin-bottom:14px}
+  body main[data-view] .dgHeading .dgControls {width:100%;gap:6px}
+  body main[data-view] .dgHeading .dgControls span {margin-right:auto}
+  body main[data-view] .dgHeading .dgControls>* {padding:8px;min-height:42px}
+  body main[data-view] .dgMetrics button {padding:11px}
+  body main[data-view] .dgMetrics button span {font-size:12px;line-height:1.3;min-height:32px}
+  body main[data-view] .dgMetrics button b {font-size:clamp(15px,4.4vw,21px)}
+  body main[data-view=Inventory] aside {grid-template-columns:minmax(0,1fr);gap:8px}
+  body main[data-view=Inventory] .stockRow .actions button {flex:1;min-height:44px;padding:8px 5px}
+  .dgHome .dgTable table {font-size:12px}
+  .dgHome .dgStock .dgMix>div+div div {font-size:12px}
+ }
+}
+
+@media screen {
+ body main[data-view=Inventory] aside {grid-template-columns:minmax(0,1.65fr) repeat(3,minmax(0,1fr))}
+ .sizeCheck,.sizePicker {display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;font-size:14px}
+ .sizeCheck {max-width:520px;padding:12px 14px;background:var(--tint);border-radius:var(--corner);margin:12px 0}
+ .sizePicker {margin:12px 0}
+ body :is(.sizeCheck,.sizePicker) select {margin:0;min-width:0;max-width:60%;flex:1;min-height:42px;background:white;color:var(--ink);border:1px solid var(--line)}
+ .shop .filters .sizeFilter {flex:1 1 125px}
+ @media(max-width:940px){body main[data-view=Inventory] aside {grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:510px){body main[data-view=Inventory] aside {grid-template-columns:minmax(0,1fr)}}
+}
+
+@media screen {
+ .shop .products .sizePicker {margin-top:auto;padding-top:12px}
+ .shop .products .sizePicker+strong {margin-top:0}
+ body .shop .products article>button:enabled:hover,
+ body .shop #bag form>button:enabled:hover {
+   color:white;background:color-mix(in srgb,var(--accent) 82%,#111733)
+ }
+}
+
+@media screen {
+ .sizeCheck:not(:has(select)){display:none}
+ @media(min-width:941px){
+  body main[data-view=Inventory] aside:not(:has(.sizeFilter)){grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr))}
+ }
+}
+
+@media screen {
+ body .rail #shopLinks > div:has(> small) {
+  margin-top:14px;
+  padding:0 5px 5px;
+  border:1px solid color-mix(in srgb,var(--accent) 16%,var(--line));
+  border-radius:var(--corner);
+ }
+ body .rail #shopLinks > div > small {
+  display:block;
+  margin:10px 10px 5px;
+  color:var(--brand-ink);
+ }
+}
+
+/* Match the shop branding on screen, leaving printed labels and receipts alone. */
+@media screen {
+ main[data-view] {
+  --forest:color-mix(in srgb,var(--accent) 25%,#10241c);
+  --mint:color-mix(in srgb,var(--accent) 10%,#acffc1);
+  --shadow:0 3px 14px #102d1a08;
+ }
+ body main[data-view]>header {
+  background:radial-gradient(ellipse at 78% 10%,color-mix(in srgb,var(--accent) 72%,#638259),transparent 52%),var(--forest);
+  padding:14px clamp(12px,2vw,26px);border:0;border-radius:var(--corner);color:white;
+ }
+ main[data-view]>header :is(.identity,.crumb strong){color:white}
+ main[data-view]>header :is(.crumb span,.crumb i,.identity small){color:#e1f4e7}
+ body main[data-view]>header :is(.crumb svg,a){color:var(--mint)}
+ body main[data-view]>header :is(.avatar,button,button:enabled:hover){
+  background:var(--mint);color:#102e20;border-color:transparent
+ }
+ body main[data-view]>header :focus-visible{outline-color:white}
+ body main[data-view] .rail{scrollbar-color:#bbd2c4 transparent}
+ body main[data-view] .rail .railTitle{color:var(--ink);letter-spacing:-.8px}
+ body main[data-view] .rail #shopLinks>div:has(>small){background:white;border-color:var(--line);box-shadow:var(--shadow)}
+ body main[data-view] .rail :is(button,summary){color:#43584b}
+ body main[data-view] .rail :is(button,summary):hover{color:var(--brand-ink);background:var(--tint)}
+ body main[data-view] .rail button.active,body main[data-view] .rail button.active:enabled:hover{
+  background:var(--forest);color:white;box-shadow:none
+ }
+ body main[data-view] .rail button.active svg{color:var(--mint)}
+ body main[data-view] .rail .shopLink{color:#102e20;background:var(--mint)}
+ body main[data-view] .rail .shopLink:hover{background:#dcf6e3}
+ body main[data-view] .rail input.toolSearch,body main[data-view] input[type=search]{
+  background:#edf1eb;border:1px solid transparent;color:var(--ink)
+ }
+ body main[data-view] :is(header button,.rail .shopLink,.rail button,.rail summary,.dgControls button,.dgControls span,.dgSwitch,.dgSwitch button,input[type=search],.toolSearch){
+  border-radius:calc(var(--corner) * 2)!important
+ }
+ body main[data-view] :is(.rail .toolSearch,input[type=search]):focus{background:white;border-color:var(--accent)}
+ body main[data-view] .dgMetrics button:first-child,body main[data-view] .metrics>article:nth-child(3){
+  background:linear-gradient(115deg,var(--forest),var(--brand-ink));color:white;border-color:transparent
+ }
+ body main[data-view] .dgMetrics button:first-child :is(span,b),body main[data-view] .metrics>article:nth-child(3) :is(b,strong,small){color:white}
+ body main[data-view] .dgMetrics button:first-child svg{color:#102e20;background:var(--mint)}
+ body main[data-view] .dgMetrics button:nth-child(3){--tone:#316559}
+ main[data-view] .dgSwitch,main[data-view] th{background:#edf3ee;color:#375445}
+ body main[data-view] .dgControls button.active{background:var(--forest);color:white}
+ body main[data-view] .dgControls button.active:hover{background:var(--brand-ink)}
+ @media(max-width:680px){
+  body main[data-view]>header{padding:9px 11px;gap:6px}
+  body main[data-view]>header button{padding:7px 9px}
+  body main[data-view]>header form{gap:6px}
+ }
+}

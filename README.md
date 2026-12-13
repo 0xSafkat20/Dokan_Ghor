@@ -16,6 +16,8 @@ To rebuild the standalone JavaScript demo, run `npm run web:build`, then `node a
 
 ## Project documentation
 
+Run `powershell.exe -NoProfile -File tests/snapshot-guards.ps1` for offline recovery safeguards. After installing web dependencies, run `node --test apps/web/navigation.test.mjs` to check menu visibility across all 16 permission combinations. These checks complement the device walkthrough and backend authorization tests.
+
 Start with the [master plan](Dokan_Ghor_PLAN.md) for completed features, system architecture, remaining work, and release criteria. The next milestone is the single-shop pilot.
 
 | Reference | Coverage |

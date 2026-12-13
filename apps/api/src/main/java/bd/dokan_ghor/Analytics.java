@@ -71,7 +71,9 @@ class Analytics {
             """,from,until,from,until);
         var stock=db.queryForList("""
             SELECT v.sku,v.name,v.reorder_level AS threshold,
-                   count(u.token) FILTER(WHERE status='AVAILABLE') AS qty,
+                   count(u.token) FILTER (WHERE u.status='AVAILABLE' AND u.reserved_for IS NULL) AS qty,
+                count(u.token) FILTER (WHERE u.reserved_for IS NOT NULL) AS held,
+                count(u.token) FILTER (WHERE u.status='AVAILABLE') AS owned,
                    coalesce(sum(r.cost) FILTER(WHERE status='AVAILABLE'),0) AS valuation
             FROM variants v LEFT JOIN receipts r ON v.sku=r.sku
             LEFT JOIN units u ON r.id=u.receipt_id GROUP BY v.sku ORDER BY qty,v.name

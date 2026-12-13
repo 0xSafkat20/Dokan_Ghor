@@ -28,6 +28,8 @@ export function summarize(data,start,end,unit){
   const expenses=data.expenses.filter(e=>e.day>=start&&e.day<=end)
   const spent=expenses.reduce((sum,e)=>sum+(e.reason?0:e.amount),0)
   return {net,refunds,spent,gross:net-cost,after:net-cost-spent,expenses,
+    free:data.stock.reduce((sum,p)=>sum+p.qty,0), held:data.stock.reduce((sum,p)=>sum+(p.held??0),0),
+    owned:data.stock.reduce((sum,p)=>sum+(p.owned??p.qty),0),
     points:[...periods],value:data.stock.reduce((sum,p)=>sum+p.valuation,0),
     low:data.stock.filter(p=>p.qty<=p.threshold).sort((a,b)=>a.qty-b.qty),
     best:[...products.values()].filter(p=>p.qty>0).sort((a,b)=>b.qty-a.qty||b.net-a.net).slice(0,5)}
@@ -45,7 +47,7 @@ export function reportMarkup(r,unit,allowVoid=false){
       '<div class="ar-bar"><small>'+taka(n)+'</small><div><i class="'+(n<0?'negative':'')+'" style="height:'+Math.round(Math.abs(n)*90/scale)+'px"></i></div><small>'+date+'</small></div>').join('')+'</div></div>'+
     '<div class="ar-pair"><div class="ar-card"><h2>Best sellers</h2><small>Ranked by pieces sold less returns</small>'+
     rows(r.best,p=>'<span>'+safe(p.name)+'<small>'+safe(p.sku)+' · '+Number(p.qty)+' pcs</small></span><strong>'+taka(p.net)+'</strong>','No positive net sales volume.')+
-    '</div><div class="ar-card"><h2>Low stock · '+r.low.length+'</h2><small>Available inventory now at cost · '+taka(r.value)+'</small>'+
+    '</div><div class="ar-card"><h2>Low stock · '+r.low.length+'</h2><small>'+r.free+' free · '+r.held+' held · '+r.owned+' owned<br>Owned inventory at cost · '+taka(r.value)+'</small>'+
     rows(r.low,p=>'<span>'+safe(p.name)+'<small>'+safe(p.sku)+' · Reorder at '+Number(p.threshold)+'</small></span><strong>'+Number(p.qty)+' left</strong>','All products above their reorder levels.')+
     '</div></div><div class="ar-card"><h2>Expense records</h2>'+
     rows(r.expenses,e=>'<span>'+safe(e.description)+'<small>'+safe(e.day)+(e.reason?' / Voided by '+safe(e.actor)+' / '+safe(e.reason):'')+'</small></span><strong>'+taka(e.amount)+(e.id&&!e.reason&&!e.payroll&&allowVoid?'<button data-void="'+safe(e.id)+'">Void</button>':'')+'</strong>','No expenses for these dates.')+'</div>'

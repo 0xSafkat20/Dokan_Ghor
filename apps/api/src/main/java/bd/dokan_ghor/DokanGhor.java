@@ -28,7 +28,7 @@ public class DokanGhor {
         return """
             <!doctype html><html lang="en"><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1">
-            <link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#6546e8">
+            <link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#112f24">
             <title>Dokan Ghor | %s</title></head><body><div id="root"></div>
             <script type="module" src="/assets/boot.js"></script></body></html>
             """.formatted("/store".equals(request.getServletPath())?"Shop":"Retail workspace");

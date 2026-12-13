@@ -46,3 +46,9 @@ test("Excel XML escapes text and preserves numeric sales",()=>{
  assert.match(workbook(r),/&lt;delivery&gt;/)
  assert.match(workbook(r),/ss:Type="Number">850</)
 })
+
+test("held stock retains cost and triggers a free-stock alert",()=>{
+ const r=summarize({...data,stock:[{sku:"A",name:"Shirt",qty:1,held:1,owned:2,threshold:1,valuation:600}]},"2026-12-06","2026-12-08","day")
+ assert.deepEqual([r.free,r.held,r.owned,r.value,r.low.length],[1,1,2,600,1])
+ assert.match(reportMarkup(r,"day"),/1 free · 1 held · 2 owned/)
+})

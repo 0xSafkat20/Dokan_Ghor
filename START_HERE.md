@@ -23,6 +23,23 @@ Files live in `%LOCALAPPDATA%\DokanGhor\Pilot`. Windows protects database passwo
 
 ## 3. Backup and shutdown
 
+### Local Windows recovery rehearsal
+
+This option works without pg_dump. Use the same Windows account, machine and PostgreSQL major version. It copies the entire isolated cluster, including Windows-protected credentials. The ZIP itself contains readable shop records. Restrict access to the backup folder and restored copies.
+
+1. Close the shop with Ctrl+C and run **4-Stop-Database.cmd**. Keep the database stopped throughout the snapshot.
+2. Run **5-Save-Snapshot.cmd**. Keep the ZIP and matching .sha256 file together under Pilot\\backups.
+3. Run **6-Rehearse-Recovery.cmd** to check the newest snapshot. Only use trusted local snapshots. A checksum detects accidental damage but cannot establish who made an archive.
+4. The rehearsal restores to a new rehearsal folder, starts the copy on ports 55433 and 5194, checks V1–V15 and an active owner, loads login, store and JavaScript, then stops the copy. It leaves the original untouched. Protect the restored directory shown in the console. Each rehearsal needs space for a complete copy.
+5. For manual inspection, run the following from the project root with the printed directory. Use the original login and compare stock, receipts and payroll. Press Ctrl+C before the second command. Use **2-Start-Shop.cmd** to reopen the original.
+
+```powershell
+.\scripts\windows-shop.ps1 -Action Start -HomeDir "C:\path\to\rehearsal-folder" -PgPort 55433 -WebPort 5194
+.\scripts\windows-shop.ps1 -Action Stop -HomeDir "C:\path\to\rehearsal-folder" -PgPort 55433 -WebPort 5194
+```
+
+### Portable PostgreSQL dump
+
 Run **3-Backup-Shop.cmd** after trading. It requires psql, pg_dump and pg_restore. Check the printed path under Pilot\backups. A readable archive catalogue alone does not prove recovery. Store a protected copy off the computer. Treat dumps as sensitive. Press Ctrl+C in the application terminal, then run **4-Stop-Database.cmd**. Use the same Start launcher to reopen.
 
 For a recovery rehearsal use a separate empty PostgreSQL test instance with a dedicated restore user who can create databases. Replace the example port, username and file path. Never target the working database. Stop on any error.

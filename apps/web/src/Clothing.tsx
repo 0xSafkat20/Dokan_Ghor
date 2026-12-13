@@ -1,10 +1,11 @@
 import {useState} from "react"
 import {money,poisha} from "./money"
+import {SizeField} from "./Sizes"
 
 type Details={sku:string,size:string,colour:string,photographed:boolean,price:number}
 export function Fields({product}:{product?:Details}){
   return <>
-    <label>Size<input name="size" maxLength={24} defaultValue={product?.size} placeholder="M or 32"/></label>
+    <SizeField initial={product?.size}/>
     <label>Colour<input name="colour" maxLength={48} defaultValue={product?.colour} placeholder="Olive"/></label>
   </>
 }

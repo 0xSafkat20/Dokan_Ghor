@@ -4,7 +4,7 @@ export function page(path, entry, demo=false) {
   const store=path==="/store"
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#6546e8">
+<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#112f24">
 <title>Dokan Ghor | ${store?"Shop":"Retail workspace"}</title></head>
 <body>${demo&&store?'<p style="text-align:center">Demo · Orders disabled · <a href="/">Dashboard</a></p>':""}
 <div id="root"></div><script type="module" src="${entry}"></script></body></html>`

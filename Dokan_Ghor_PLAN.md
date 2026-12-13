@@ -19,8 +19,8 @@ Serve one Bangladesh clothing shop with an owner, 6–10 employees, one shared c
 | Source of truth | PostgreSQL behind the authenticated Spring application. Standalone previews contain samples. |
 | Money and time | Integer poisha, BDT display, Asia/Dhaka business days. Keep instants and business dates distinct. |
 | Versioning | The package still says 2.4.0-rc.1. V14 and V15 are database revisions. Release numbers below are targets. |
-| Verification | Local runs passed 38 core, 4 preview, 1 embedded database and 10 Spring tests. React and Maven builds, live HTTP checks and restart persistence passed. |
-| Limits of evidence | Browser interaction timed out. Physical printer, mobile camera, Docker deployment, restore drill, load capacity and production hosting remain unverified. Dependencies came from a matching local lockfile. |
+| Verification | Local runs passed 39 core, 4 preview, 1 embedded database and 10 Spring tests. React and Maven builds, live HTTP checks and restart persistence passed. |
+| Limits of evidence | Browser interaction timed out. Physical printer, mobile camera, Docker deployment, cross-machine restore, load capacity and production hosting remain unverified. Dependencies came from a matching local lockfile. |
 | Delivery | GitHub write was rejected. The earlier integration bundle predates this document. Check the upstream commit and CI before calling anything released. |
 
 **Status vocabulary.** Implemented means code exists. Verified means a named check passed. Pending means a decision, implementation or acceptance test is outstanding. No percentage is inferred from the number of pages or tests.
@@ -260,7 +260,7 @@ Proposed journals for review with an accountant. On a cash sale, debit cash and 
 | Returns and close | Refund once, prevent damaged resale, link exchange and explain variance | End-to-end owner sign-off pending |
 | Payroll | Reject stale write, lock terms and create one protected expense for positive payout | Live checks passed. Zero payout and boundary cases need explicit coverage |
 | Reporting | Dhaka month boundary, refunds, zero-sale employees, CSV formula protection, Bengali text | Selected automated checks passed. Reconcile spreadsheets with owner |
-| Continuity | Restart preserves sales. Restore independent backup and repeat lookup | Restart passed. Restore drill pending |
+| Continuity | Restart preserves sales. Restore independent backup and repeat lookup | Restart and local snapshot rehearsal passed. Cross-machine restore pending |
 
 ### Build and deployment
 

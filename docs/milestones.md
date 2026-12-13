@@ -16,10 +16,10 @@ For each task, assign one person, work on a test copy, record the build, test re
 | M25-01 | QA | **Freeze baseline** — Rebuild both React apps and the JAR | Both entry routes load and zero HTML files remain | Verified locally |
 | M25-02 | Backend | **Protect transactions** — Test competing checkouts, order holds and refunds | A piece sells once and retries return the same receipt | Verified locally |
 | M25-03 | Operations | **Install Windows pilot** — Start a fresh app with a dedicated database role | V15 applies, login loads and the shop reopens after restart | Verified locally |
-| M25-04 | Operations | **Restore a clean backup** — Restore a fresh pilot dump into a second database | All migrations and the owner account survive | Blocked on PostgreSQL tools |
-| M25-05 | QA | **Upgrade a V13 shop** — Seed two competing orders, returns and paid salary | Allocation respects placement order, balances survive and old payroll stays unposted | Planned |
-| M25-06 | Backend | **Reconcile stock metrics** — Show free, held and owned counts separately | Two units with one hold show one free, two owned and full cost | Planned |
-| M25-07 | QA | **Walk through every page** — Record desktop, phone and permission results | All 18 management destinations, login and shop have a pass or tracked defect | Planned |
+| M25-04 | Operations | **Restore a clean backup** — Restore a clean pilot snapshot into an isolated cluster | All migrations and the owner account survive | Verified locally |
+| M25-05 | QA | **Upgrade a V13 shop** — Seed two competing orders, returns and paid salary | Allocation respects placement order, balances survive and old payroll stays unposted | Verified locally |
+| M25-06 | Backend | **Reconcile stock metrics** — Show free, held and owned counts separately | Two units with one hold show one free, two owned and full cost | Verified locally |
+| M25-07 | QA | **Walk through every page** — Record desktop, phone and permission results | All 18 management destinations, login and shop have a pass or tracked defect | In progress |
 | M25-08 | Owner | **Prove real devices** — Scan, print, reprice and rescan three pieces | Android camera, thermal receipt and printed labels match physical items | Planned |
 | M25-09 | Finance | **Close a day** — Compare counter sale, COD fee, refund, advance and payout | Independent register agrees to the poisha with no unexplained variance | Planned |
 | M25-10 | Operations | **Restore a trading day** — Restore a populated dump on another host | Match stock, customer, photos, reservations, payroll and receipts with source totals | Planned |
@@ -65,7 +65,7 @@ For each task, assign one person, work on a test copy, record the build, test re
 
 | ID | Role | Work | Pass condition | Status |
 |---|---|---|---|---|
-| M31-01 | Inventory | **Group SKUs** — Map colours and sizes to parent styles | Existing QR labels and sale history still resolve | Planned |
+| M31-01 | Inventory | **Group SKUs** — Map colours and sizes to parent styles | Existing QR labels and sale history still resolve | In progress |
 | M31-02 | Inventory | **Add product galleries** — Store ordered media with publishing rules | Only published photos appear to shoppers | Planned |
 | M31-03 | Inventory | **Purchase orders** — Track part receipts, invoices and landed costs | Allocated cost equals invoice and freight total | Planned |
 | M31-04 | Inventory | **Physical counts** — Approve count differences, damage and write-offs | Every adjustment records reason, actor and before/after balance | Planned |

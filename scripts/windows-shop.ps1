@@ -5,7 +5,8 @@ param(
     [ValidateRange(1024,65535)][int]$PgPort=55432,
     [ValidateRange(1024,65535)][int]$WebPort=5193,
     [switch]$NoBrowser,
-    [switch]$CheckOnly
+    [switch]$CheckOnly,
+    [switch]$VerifyRestore
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
@@ -117,7 +118,16 @@ try{
         Write-Host "Backup saved to $dump"
         return
     }
+    if($VerifyRestore){
+        if($exists -ne '1'){throw 'Missing restored pilot database.'}
+        $env:PGDATABASE='dokan_pilot'
+        $versions=Invoke-ShopQuery "SELECT string_agg(version,',' ORDER BY installed_rank) FROM flyway_schema_history WHERE success AND version IS NOT NULL"
+        if($versions -ne (1..15 -join ',')){throw 'Restored migration history does not match versions 1 through 15.'}
+        if((Invoke-ShopQuery "SELECT count(*) FROM shop_users WHERE role='ADMIN' AND active AND length(password_hash)>0") -eq '0'){throw 'No active owner in the restored shop.'}
+        Write-Host 'Restored migrations V1 to V15 and active owner verified before startup.'
+    }
     if((Invoke-ShopQuery "SELECT count(*) FROM pg_roles WHERE rolname='dokan_app'") -eq '0'){
+        if($VerifyRestore){throw 'Restored application role missing.'}
         Invoke-ShopQuery "CREATE ROLE dokan_app LOGIN PASSWORD '$env:SPRING_DATASOURCE_PASSWORD'"
     }
     if($exists -eq '0'){Invoke-ShopQuery 'CREATE DATABASE dokan_pilot OWNER dokan_app'}

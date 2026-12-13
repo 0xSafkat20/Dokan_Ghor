@@ -67,8 +67,8 @@ class Store {
               (SELECT string_agg(code::text, ', ' ORDER BY code) FROM units WHERE reserved_for=o.id) AS held,
               CASE WHEN ? OR assigned=? THEN phone END AS phone,
               CASE WHEN ? OR assigned=? THEN address END AS address,
-              string_agg(l.sku || ' x ' || l.qty, ', ' ORDER BY l.sku) AS items,sum(l.price*l.qty) AS total
-            FROM web_orders o JOIN web_lines l ON o.id=l.order_id
+              string_agg(l.sku || CASE WHEN v.garment_size='' THEN '' ELSE ' (' || v.garment_size || ')' END || ' x ' || l.qty, ', ' ORDER BY l.sku) AS items,sum(l.price*l.qty) AS total
+            FROM web_orders o JOIN web_lines l ON o.id=l.order_id JOIN variants v ON v.sku=l.sku
             WHERE state IN ('NEW','CONFIRMED') AND (? OR assigned IS NULL OR assigned=?)
             GROUP BY o.id ORDER BY placed_at
             """,request.isUserInRole("ADMIN"),actor.getName(),request.isUserInRole("ADMIN"),actor.getName(),

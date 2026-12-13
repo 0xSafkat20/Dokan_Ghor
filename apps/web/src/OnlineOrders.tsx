@@ -28,7 +28,7 @@ export function OnlineOrders({csrf,user,admin,refresh}:{csrf:string,user:string,
     {!rows.length&&<p>No open orders.</p>}
     {rows.map(o=><article key={o.id}><strong>{o.buyer} · {money(o.total)}</strong><small>{o.id} · {o.assigned||"Unassigned"}</small>
       <p>{o.items}</p><p>{o.phone} {o.address}</p>
-      {o.state==="NEW"&&<button disabled={busy} onClick={()=>act(o,"CONFIRMED")}>Claim and reserve</button>}
+      {o.state==="NEW"&&<button data-tone="success" disabled={busy} onClick={()=>act(o,"CONFIRMED")}>Claim and reserve</button>}
       {o.held&&<p>Reserved units <strong>{o.held}</strong></p>}
       {o.state==="CONFIRMED"&&!o.held&&<p role="alert">Stock unavailable at upgrade. Ask the owner to release this order before claiming again.</p>}
       {o.assigned===user&&o.held&&<form onSubmit={e=>{e.preventDefault();
@@ -41,7 +41,7 @@ export function OnlineOrders({csrf,user,admin,refresh}:{csrf:string,user:string,
       }}>
         <label>Delivery fee (BDT) <input name="delivery" inputMode="decimal" required defaultValue="0"/></label>
         <label>Unit numbers <input name="codes" required placeholder="101, 102"/></label><button className="active" disabled={busy}>Delivered and cash received</button></form>}
-      {admin&&o.state==="CONFIRMED"&&<button disabled={busy} onClick={()=>act(o,"RELEASE")}>Release assignment</button>}
-      {(admin||o.assigned===user)&&<button disabled={busy} onClick={()=>act(o,"CANCELLED")}>Cancel order</button>}
+      {admin&&o.state==="CONFIRMED"&&<button data-tone="warning" disabled={busy} onClick={()=>act(o,"RELEASE")}>Release assignment</button>}
+      {(admin||o.assigned===user)&&<button data-tone="danger" disabled={busy} onClick={()=>act(o,"CANCELLED")}>Cancel order</button>}
     </article>)}</div>
 }

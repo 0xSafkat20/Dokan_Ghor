@@ -35,22 +35,35 @@ export function Navigation({brand,customize,admin,sell,orders,print,mode,count,d
     ["Stock tools",[...(admin?["Receive","Pricing","Suppliers","Purchases"]:[]),...(print?["Labels"]:[])]],
     ["People",[...(admin?["Team"]:[]),"Workforce"]],["Account",["Password"]]
   ]
-  const match=(p:string)=>((labels[p]||p)+" "+p).toLowerCase().includes(query.trim().toLowerCase())
+  const {workspace,insights,manage}=filterTools(query,main,admin,groups)
   function link(p:string){
     return <button key={p} disabled={disabled} aria-current={mode===p?"page":undefined} className={mode===p?"active":""} onClick={()=>{set(false);search("");visit(p)}}><Icon name={p}/>{labels[p]||p}{p==="Sell"&&count>0&&<em>{count}</em>}</button>
   }
   return <nav className="rail" aria-label="Shop tools">
     <div className="railTitle"><Mark/>{brand}</div>
-    <button className="menuToggle" aria-expanded={expanded} onClick={()=>set(!expanded)}>{expanded?"Close":"Menu ☰"}</button>
+    <button className="menuToggle" aria-controls="shopLinks" aria-expanded={expanded} onClick={()=>set(!expanded)}>{expanded?"Close":"Menu ☰"}</button>
     <div id="shopLinks" className={expanded?"expanded":""}>
       <input type="search" className="toolSearch" placeholder="Search tools…" aria-label="Search tools" value={query} onChange={e=>search(e.target.value)}/>
-      <div><small>Workspace</small>{main.filter(match).map(link)}</div>
-      {admin&&<div><small>Insights</small>{["Analytics","Reports"].filter(match).map(link)}</div>}
-      <div><small>Manage</small>{groups.map(([title,pages])=>{
-        const items=pages.filter(p=>match(p)||title.toLowerCase().includes(query.toLowerCase()))
-        return items.length>0&&<details key={title} open={!!query||pages.includes(mode)}><summary><Icon name={pages[0]}/>{title}</summary>{items.map(link)}</details>
-      })}</div>
+      {workspace.length>0&&<div><small>Workspace</small>{workspace.map(link)}</div>}
+      {insights.length>0&&<div><small>Insights</small>{insights.map(link)}</div>}
+      {manage.length>0&&<div><small>Manage</small>{manage.map(({title,items,icon,activePages})=>
+        <details key={title} open={!!query.trim()||activePages.includes(mode)}><summary><Icon name={icon}/>{title}</summary>{items.map(link)}</details>
+      )}</div>}
+      {!workspace.length&&!insights.length&&!manage.length&&<p role="status">No matching tools. <button onClick={()=>search("")}>Clear search</button></p>}
       <div className="dgBottom"><button onClick={()=>{set(false);customize()}}><Icon name="Appearance"/>Appearance</button><a className="shopLink" href="/store" target="_blank" rel="noopener"><Icon name="Orders"/>View storefront ↗</a></div>
     </div>
   </nav>
+}
+
+export function filterTools(query:string,main:string[],admin:boolean,groups:[string,string[]][]){
+  const term=query.trim().toLowerCase()
+  const match=(page:string)=>((labels[page]||page)+" "+page).toLowerCase().includes(term)
+  return {
+    workspace:main.filter(match),
+    insights:admin?["Analytics","Reports"].filter(match):[],
+    manage:groups.map(([title,pages])=>({
+      title,icon:pages[0],activePages:pages,
+      items:title.toLowerCase().includes(term)?pages:pages.filter(match)
+    })).filter(group=>group.items.length>0)
+  }
 }

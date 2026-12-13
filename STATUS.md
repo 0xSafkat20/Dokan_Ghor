@@ -1,5 +1,15 @@
 # 2.5 pilot preparation
 
+M25-07 layout check in Chrome with read-only sample data. At 375 and 1440 CSS pixels, all 18 management destinations opened with the expected view and no page-wide horizontal overflow. Login and storefront also fit. The Analytics chart scrolls within its panel. This covers desktop browser viewports only. Physical phone checks, authenticated workflows, stock outage recovery and populated reservation verification remain open. Sidebar filtering now hides empty groups. Background stock refresh failures have a separate warning and retry action. Web build and 41 Node tests passed.
+
+Size selection is available in receiving, product editing, inventory, pricing, labels, lookup and the store. Register each size under its own SKU. Store cards group sized products by exact name, category and colour until M31-01 adds explicit style IDs. Storefront size menus require multiple sizes. Checkout shows the scanned size without a manual selector. Navigation and size tests run with node --test apps/web/navigation.test.mjs.
+
+M25-07 desktop check (Chrome, local read-only preview on port 5192). Stock overview links to inventory by availability. Reserved returned zero matches in this running fixture, Clear filters restored six products and Low stock showed the linen shirt and cotton polo. The full phone walkthrough and a populated reservation check remain open.
+
+M25-04 passed a local Windows snapshot rehearsal with PostgreSQL 16 and Java 21. The separate cluster contained V1–V15 and an active administrator before startup. Login, store and JavaScript loaded. Cross-machine logical restore and authenticated trading-day reconciliation remain open. M25-07 has automated navigation coverage for 18 destinations across 16 permission combinations. Device rendering and workflow checks remain open.
+
+M25-05 and M25-06 passed the embedded database rehearsal. The inventory and analytics screens use free units for reorder alerts. Owned stock includes held units at receipt cost. Backup recovery remains open.
+
 The [setup guide](START_HERE.md) covers preview, local installation and recovery. Track progress in the [milestones](docs/milestones.md). The application remains a 2.4 release candidate pending pilot acceptance.
 
 # 2.4.0-rc.1 - 13 December 2026

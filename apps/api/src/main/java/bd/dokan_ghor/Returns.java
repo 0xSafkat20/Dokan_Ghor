@@ -84,9 +84,14 @@ class Returns {
             SELECT day_start,gross,refunds,gross-refunds+(SELECT coalesce(sum(delivery),0) FROM cash_sales WHERE (sold_at AT TIME ZONE 'Asia/Dhaka')::date=day_start) AS net,gross-refunds-net_cost AS gross_profit,
             (SELECT count(*) FROM units WHERE status='DAMAGED') AS damaged FROM totals
             """);
-        result.put("days",db.queryForList("""
+        var days=db.queryForList("""
             SELECT *,counted-opening-net AS variance FROM drawer_days ORDER BY day DESC LIMIT 14
-            """));
+            """);
+        for(var row:days){
+            if(row.get("closed_at")==null && !row.get("day").equals(result.get("day_start")))
+                row.put("net",Drawer.netFor(db,((java.sql.Date)row.get("day")).toLocalDate()));
+        }
+        result.put("days",days);
         result.put("counts",db.queryForList("""
             SELECT counted_at,counted_by,opening,net_cash,counted,counted-opening-net_cash AS variance
             FROM cash_counts WHERE business_day=? ORDER BY counted_at DESC LIMIT 5

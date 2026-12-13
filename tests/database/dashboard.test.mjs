@@ -51,8 +51,29 @@ test('upgrade retail records and scope Dhaka summaries to the signed-in seller',
    const [item]=(await db.query(sql)).rows
    assert.deepEqual([item.qty,item.held,item.owned],[1,1,2],source)
    if(source==='Analytics')assert.equal(Number(item.valuation),600)
-   else assert.equal('valuation' in item,false)
+   else for(const field of ['valuation','cost','profit'])assert.equal(field in item,false,field)
  }
+ await t.test('a competing order gets all pieces or none, and released pieces return to the shop',async()=>{
+   const store=readFileSync(new URL('java/bd/dokan_ghor/Store.java',root),'utf8')
+   const catalog=store.split('"""').find(sql=>sql.includes('WHERE v.published AND'))
+   const visible=async()=> (await db.query(catalog)).rows
+   const reserve=async()=> (await db.query("SELECT reserve_web_units(id) AS ok FROM web_orders WHERE buyer='Later'")).rows[0].ok
+   await db.exec('BEGIN')
+   try{
+     await db.exec("UPDATE variants SET published=true WHERE sku='A'")
+     assert.equal(await reserve(),false)
+     const [item]=await visible()
+     assert.equal(item.qty,1)
+     for(const field of ['cost','profit','valuation','held','owned','token'])assert.equal(field in item,false,field)
+     assert.deepEqual((await db.query('SELECT buyer FROM units JOIN web_orders ON reserved_for=id')).rows,[{buyer:'Earlier'}])
+     await db.exec("UPDATE units SET reserved_for=NULL WHERE reserved_for=(SELECT id FROM web_orders WHERE buyer='Earlier')")
+     assert.equal((await visible())[0].qty,2)
+     assert.equal(await reserve(),true)
+     assert.deepEqual(await visible(),[])
+     await db.exec("UPDATE units SET reserved_for=NULL WHERE reserved_for=(SELECT id FROM web_orders WHERE buyer='Later')")
+     assert.equal((await visible())[0].qty,2)
+   }finally{await db.exec('ROLLBACK')}
+ })
  assert.equal((await db.query('SELECT count(*) FROM employees')).rows[0].count,2)
  assert.equal((await db.query('SELECT bool_and(can_sell AND can_orders) AS kept FROM shop_users')).rows[0].kept,true)
  const start='2026-11-30 18:00Z',day='2026-12-12 18:00Z',end='2026-12-13 18:00Z'

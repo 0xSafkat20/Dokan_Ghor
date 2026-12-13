@@ -16,7 +16,7 @@ To rebuild the standalone JavaScript demo, run `npm run web:build`, then `node a
 
 ## Project documentation
 
-Run `powershell.exe -NoProfile -File tests/snapshot-guards.ps1` for offline recovery safeguards. After installing web dependencies, run `node --test apps/web/navigation.test.mjs` to check menu visibility across all 16 permission combinations. These checks complement the device walkthrough and backend authorization tests.
+For a populated snapshot rehearsal, follow the [Windows recovery test](docs/recovery-check.md). Run `powershell.exe -NoProfile -File tests/snapshot-guards.ps1` for offline recovery safeguards. After installing web dependencies, run `node --test apps/web/navigation.test.mjs` to check menu visibility across all 16 permission combinations. These checks complement the device walkthrough and backend authorization tests.
 
 Start with the [master plan](Dokan_Ghor_PLAN.md) for completed features, system architecture, remaining work, and release criteria. The next milestone is the single-shop pilot.
 
@@ -72,7 +72,7 @@ The distribution ZIP includes apps/api/target/dokan_ghor.jar with the React buil
 
 ## Integration checks
 
-Run mvn -f apps/api/pom.xml test with Docker or supply DG_TEST_PORT and DG_TEST_PASSWORD for a disposable loopback PostgreSQL cluster with user postgres and database postgres. Each context uses a fresh schema. Discard the test cluster after testing. For HTTP checks, launch a separate instance on port 5194 against a separate empty database. Set DG_CHECK_PASSWORD to that test admin password and run npm run test:live. This writes synthetic sales. Restart the test instance, set DG_VERIFY_RESTART=1 and repeat to verify persistence.
+Run mvn -f apps/api/pom.xml test with Docker or supply DG_TEST_PORT and DG_TEST_PASSWORD for a disposable loopback PostgreSQL cluster with user postgres and database postgres. Each context uses a fresh schema. Discard the test cluster after testing. For HTTP checks, launch a separate instance on port 5194 against a separate empty database. Set DG_CHECK_PASSWORD to that test admin password and run npm run test:live. This writes synthetic sales. Restart the test instance against the same disposable database and run node tests/live.mjs --verify-restart-only to verify the earlier sale without creating another sale.
 
 # Dokan_Ghor UI review
 
@@ -202,6 +202,23 @@ The React app uses real unit numbers or QR tags for sales. Its Checkout screen k
 Demo — expand Customer in Current order. Use the fictional test number 01700 000000, choose Find customer and save a sample name. Complete a cash sale. Search again with ০১৭০০০০০০০০ and open History. A new sale defaults to walk-in. Refresh clears all demo records. Never enter real customer information in the preview.
 
 Spring pilot — back up and restore-test the database before Flyway V5. In Customers search by an exact Bangladesh mobile number, create or select a person, and choose Use at checkout. Staff and administrators can create profiles. Only administrators can view the last 30 linked purchases per profile. Search results show a name and the last four digits. Different names can share a phone. Identical name/number pairs cannot be duplicated. Only name and mobile are collected. Receipts show the name without the phone. Previous cash sales stay anonymous. Customer editing, consent, outreach and credit remain pending.
+
+## Daily cash reconciliation
+
+In Returns & drawer, refresh totals after the last checkout. Count the physical cash and compare it with opening cash plus merchandise sales and delivery collected, less cash refunds. The screen shows shortages and overages before permanent closure. If expected cash changes during review, refresh and recount. Salary advances, payroll balances and supplier payments are paid outside this drawer. Record advances separately as expenses when paid.
+
+For a repeatable rehearsal run `node tests/live.mjs --close-day` only against a fresh disposable integration database on port 5194 using the setup above. This mode permanently closes the synthetic day. It checks the following register in BDT.
+
+| Entry | Amount |
+| --- | ---: |
+| Opening float | 500.25 |
+| Counter sale | 850.00 |
+| Delivery collected | 50.00 |
+| Website sale | 900.00 |
+| Merchandise refund | -850.00 |
+| Expected drawer | 1,450.25 |
+
+The external salary advance of BDT 120 and payout of BDT 920 do not change this count.
 
 ## Returns and drawer trial · 0.7
 

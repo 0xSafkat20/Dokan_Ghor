@@ -21,8 +21,8 @@ For each task, assign one person, work on a test copy, record the build, test re
 | M25-06 | Backend | **Reconcile stock metrics** — Show free, held and owned counts separately | Two units with one hold show one free, two owned and full cost | Verified locally |
 | M25-07 | QA | **Walk through every page** — Record desktop, phone and permission results | All 18 management destinations, login and shop have a pass or tracked defect | In progress |
 | M25-08 | Owner | **Prove real devices** — Scan, print, reprice and rescan three pieces | Android camera, thermal receipt and printed labels match physical items | Planned |
-| M25-09 | Finance | **Close a day** — Compare counter sale, COD fee, refund, advance and payout | Independent register agrees to the poisha with no unexplained variance | Planned |
-| M25-10 | Operations | **Restore a trading day** — Restore a populated dump on another host | Match stock, customer, photos, reservations, payroll and receipts with source totals | Planned |
+| M25-09 | Finance | **Close a day** — Compare counter sale, COD fee, refund, advance and payout | Independent register agrees to the poisha with no unexplained variance | Verified locally (synthetic register) |
+| M25-10 | Operations | **Restore a trading day** — Restore a populated dump on another host | Match stock, customer, photos, reservations, payroll and receipts with source totals | [Local snapshot passed](recovery-check.md), cross-host dump pending |
 | M25-11 | Maintainer | **Publish a candidate** — Resolve GitHub access and build a clean checkout | Reviewed commit, clean CI, package version and checksum agree | Planned |
 | M25-12 | Owner | **Sign off on pilot** — Run parallel records for five trading days | Daily totals match and all critical defects are closed | Planned |
 

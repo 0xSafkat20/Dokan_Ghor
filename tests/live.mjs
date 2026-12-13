@@ -49,10 +49,27 @@ if(!apiOnly){
 const owner=await login("admin",password)
 const {day}=await owner("dashboard"),month=day.slice(0,7)
 const report=k=>"team/reports/"+k+"?month="+month
-if(process.env.DG_VERIFY_RESTART){
+if(process.argv.includes("--verify-recovery")){
+ const stock=await owner("stock")
+ const item=stock.find(p=>p.photographed)
+ assert.ok(item)
+ assert.deepEqual([item.owned,item.held,item.qty],[1,1,0])
+ const held=(await owner("orders")).find(o=>o.state==="CONFIRMED"&&o.items.includes(item.sku))
+ assert.ok(held?.held)
+ assert.equal((await owner("units?code="+held.held))[0].status,"RESERVED")
+ const photo=await fetch(origin+"/api/v1/store/photo/"+item.sku)
+ assert.equal(photo.status,200)
+ assert.ok((await photo.arrayBuffer()).byteLength>0)
+ const totals=await owner("returns/today")
+ assert.deepEqual([totals.days[0].counted,totals.days[0].variance],[145025,0])
+ console.log("Restored owner login, photo, reservation and closed drawer verified")
+ process.exit(0)
+}
+if(process.env.DG_VERIFY_RESTART||process.argv.includes("--verify-restart-only")){
  const existing=await owner(report("sales"))
  assert.ok(existing.some(s=>s.cashier.startsWith("seller_")&&s.notes==="Local test"&&s.net===85000))
  console.log("Previous checkout survived app restart")
+ if(process.argv.includes("--verify-restart-only"))process.exit(0)
 }
 const tag=randomUUID().slice(0,8),seller="seller_"+tag,sku="BAG-"+tag.toUpperCase(),pass=randomUUID()
 await owner("team","POST",{login:seller,password:pass,sell:true,orders:true,print:false})
@@ -70,9 +87,13 @@ const garment=(await staff("stock")).find(p=>p.sku===sku)
 assert.equal(garment.size,"M")
 assert.equal(garment.colour,"Olive")
 assert.equal(garment.profit,undefined)
+assert.equal(garment.cost,undefined)
+assert.equal(garment.valuation,undefined)
 const buyer=await staff("customers","POST",{name:"Customer "+tag,phone:"01700000001",address:"Dhaka",email:""})
 const [unit]=await staff("units?sku="+sku)
-if(!(await owner("dashboard")).drawer)await owner("returns/open","POST",{day,cash:0})
+const closeDay=process.argv.includes("--close-day")
+const opening=closeDay?50025:0
+if(!(await owner("dashboard")).drawer)await owner("returns/open","POST",{day,cash:opening})
 const order={id:randomUUID(),customerId:buyer.id,tendered:100000,source:"Facebook",delivery:5000,notes:"Local test",items:[{token:unit.token,revision:unit.revision}]}
 const receipt=await staff("sales","POST",order)
 assert.equal(receipt.change_due,10000)
@@ -100,13 +121,41 @@ await owner("print-jobs/"+sku,"POST",{revision:1,tokens:[remaining.token],reason
 await owner("team/listing/"+sku+"?publish=true","POST")
 const catalog=await fetch(origin+"/api/v1/store")
 const {products,csrf}=await catalog.json()
-assert.equal(products.find(p=>p.sku===sku).price,90000)
-const id=randomUUID()
-const request=await fetch(origin+"/api/v1/store",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":csrf,cookie:catalog.headers.getSetCookie()[0].split(";")[0]},body:JSON.stringify({id,buyer:"Store buyer",phone:"01700000002",address:"Dhaka",lines:[{sku,qty:1,price:90000}]})})
-assert.equal(request.status,200)
-await staff("orders/"+id,"POST",{action:"CONFIRMED"})
+const listing=products.find(p=>p.sku===sku)
+assert.equal(listing.price,90000)
+for(const field of ["cost","profit","valuation","token","held","owned"])assert.equal(field in listing,false)
+async function checkStock(free,held,owned){
+ const item=(await staff("stock")).find(p=>p.sku===sku)
+ assert.deepEqual([item.qty,item.held,item.owned],[free,held,owned])
+ const response=await fetch(origin+"/api/v1/store")
+ assert.equal(response.status,200)
+ const visible=(await response.json()).products.find(p=>p.sku===sku)
+ if(free)assert.equal(visible.qty,free)
+ else assert.equal(visible,undefined)
+}
+async function reserveOne(handler=staff){
+ const id=randomUUID()
+ const request=await fetch(origin+"/api/v1/store",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","X-CSRF-TOKEN":csrf,cookie:catalog.headers.getSetCookie()[0].split(";")[0]},
+  body:JSON.stringify({id,buyer:"Store buyer",phone:"01700000002",address:"Dhaka",lines:[{sku,qty:1,price:90000}]})
+ })
+ assert.equal(request.status,200)
+ await checkStock(1,0,1)
+ await handler("orders/"+id,"POST",{action:"CONFIRMED"})
+ await checkStock(0,1,1)
+ return id
+}
+const cancelled=await reserveOne()
+await staff("orders/"+cancelled,"POST",{action:"CANCELLED"})
+await checkStock(1,0,1)
+assert.equal((await staff("dashboard")).month_net,85000)
+const id=await reserveOne()
+assert.equal((await staff("units?code="+remaining.code))[0].status,"RESERVED")
 assert.equal((await staff("orders/"+id,"POST",{action:"PAID",codes:(await staff("orders")).find(o=>o.id===id).held.split(",").map(Number)})).cashier,seller)
 assert.equal((await staff("dashboard")).month_net,175000)
+await checkStock(0,0,0)
+console.log("Verified public availability and free, reserved and owned counts through payment")
 const workforce="workforce?period="+month+"-01"
 const tomorrow=new Date(Date.parse(day)+86400000).toISOString().slice(0,10)
 const following=new Date(Date.parse(day)+172800000).toISOString().slice(0,10)
@@ -145,6 +194,34 @@ assert.ok((await staff("workforce?period="+last)).pay[0].paid_at)
 const expenses=(await owner("analytics?start="+day+"&end="+day)).expenses.filter(e=>e.payroll&&e.description.endsWith("/ "+seller))
 assert.equal(expenses.length,1)
 assert.equal(expenses[0].amount,92000)
+if(closeDay){
+ await owner("analytics/expenses","POST",{id:randomUUID(),day,description:"External salary advance "+tag,amount:12000})
+ const before=await owner("returns/today")
+ assert.deepEqual([before.gross,before.refunds,before.net],[175000,0,180000])
+ const refund={id:randomUUID(),receipt:receipt.number,code:unit.code,disposition:"AVAILABLE",reason:"Size return"}
+ assert.equal((await owner("returns","POST",refund)).amount,85000)
+ assert.equal((await owner("returns","POST",refund)).replay,true)
+ const expected=opening+85000+5000+90000-85000
+ const totals=await owner("returns/today")
+ assert.deepEqual([totals.gross,totals.refunds,totals.net,totals.gross_profit],[175000,85000,95000,40000])
+ await owner("returns/close","POST",{day,cash:expected,expected:opening+before.net},409)
+ for(const delta of [-1,1,0]){
+  const snapshot=await owner("returns/counts","POST",{id:randomUUID(),opening,counted:expected+delta})
+  assert.equal(snapshot.variance,delta)
+ }
+ const close={day,cash:expected,expected}
+ await staff("returns/close","POST",close,403)
+ assert.deepEqual(await owner("returns/close","POST",close),{expected,variance:0})
+ await owner("returns/close","POST",close,409)
+ assert.equal((await owner("returns/today")).days[0].variance,0)
+ console.log("Verified opening, delivery, refund retry, external payroll, stale close and one-poisha differences")
+ if(process.argv.includes("--seed-recovery")){
+  assert.ok(process.env.DG_FIXTURE_PHOTO)
+  await owner(detail,"PUT",{size:"M",colour:"Olive",photo:process.env.DG_FIXTURE_PHOTO})
+  await reserveOne(owner)
+  await owner("receipts","POST",{id:randomUUID(),sku:"FREE-"+tag.toUpperCase(),name:"Test shirt",category:"Apparel",size:"L",colour:"Blue",cost:40000,price:75000,reorder:1,qty:1,supplier:"Test supplier",invoice:tag+"2",received:day,notes:""},201)
+ }
+}
 await owner("analytics/expenses/"+expenses[0].id+"/void","POST",{reason:"Locked payroll"},409)
 console.log("Verified personal payroll, check-in/out, leave decisions, payment and stale-write protection")
 await owner("team/"+seller,"PATCH",{version:0,active:false,print:false,sell:false,orders:false})

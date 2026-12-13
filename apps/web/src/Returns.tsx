@@ -1,12 +1,13 @@
 import {useEffect,useState,type FormEvent} from "react"
-import {money,poisha} from "./money"
+import {money,poisha,drawerDifference} from "./money"
 
 type Item={replacement:number|null,code:number,name:string,price:number,disposition:string|null,reason:string,returned_by:string}
-type Daily={days:{day:string,opening:number,closed_by:string|null,opened_by:string,variance:number|null,counted:number|null}[],day_start:string,gross:number,refunds:number,net:number,gross_profit:number,damaged:number,
+type Daily={days:{day:string,opening:number,net:number|null,closed_by:string|null,opened_by:string,variance:number|null,counted:number|null}[],day_start:string,gross:number,refunds:number,net:number,gross_profit:number,damaged:number,
  counts:{counted_at:string,counted_by:string,counted:number,variance:number}[]}
 
 export function Returns({csrf,refresh}:{csrf:string,refresh:()=>Promise<void>}){
   const [summary,setSummary]=useState<Daily>()
+  const [cash,setCash]=useState("")
   const [ticket,setTicket]=useState<{number:number,items:Item[]}>()
   const [message,notify]=useState("")
   const [busy,wait]=useState(false)
@@ -14,6 +15,10 @@ export function Returns({csrf,refresh}:{csrf:string,refresh:()=>Promise<void>}){
     const res=await fetch("/api/v1/returns"+path,body?{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":csrf},body:JSON.stringify(body)}:{})
     if(res.redirected||res.status===401){location.replace("/login");throw Error("Session expired")}
     if(res.status===423)throw Error("Open the drawer first.")
+    if(res.status===409&&path==="/close"){
+      setSummary(await api("/today"))
+      throw Error("Drawer changed. Review the updated figures and recount before closing.")
+    }
     if(res.status===409)throw Error("Already recorded or no longer available. Reload and check before paying cash.")
     if(!res.ok)throw Error("Check the receipt and cash records before retrying.")
     return res.json()
@@ -54,6 +59,9 @@ export function Returns({csrf,refresh}:{csrf:string,refresh:()=>Promise<void>}){
   }
   const active=summary?.days.find(d=>!d.closed_by)
   const open=!!active&&active.day===summary?.day_start
+  const expected=active&&summary?active.opening+(open?summary.net:active.net??0):undefined
+  const difference=drawerDifference(cash,expected)
+  const balance=difference===undefined?"":difference===0?"Balanced":(difference<0?"Short by ":"Over by ")+money(Math.abs(difference))
   return <>
     <h1>Returns &amp; cash</h1>
     {summary&&<>
@@ -67,19 +75,32 @@ export function Returns({csrf,refresh}:{csrf:string,refresh:()=>Promise<void>}){
       <p>Damaged units held aside: {summary.damaged}. Gross profit excludes expenses and damage write-offs.</p>
     </>}
     {summary&&<>
-      <h2>Daily drawer</h2>
+      <div className="dgFlex"><h2>Daily drawer</h2><button disabled={busy} onClick={()=>void run(async()=>setSummary(await api("/today")))}>Refresh totals</button></div>
+      {active&&expected!==undefined&&<article className="drawerReview">
+        <h3>Cash reconciliation · {active.day}</h3>
+        <dl>
+          <div><dt>Opening cash</dt><dd>{money(active.opening)}</dd></div>
+          {open?<><div><dt>Merchandise sales</dt><dd>{money(summary.gross)}</dd></div>
+          <div><dt>Delivery collected</dt><dd>{money(summary.net-summary.gross+summary.refunds)}</dd></div>
+          <div><dt>Refunds paid</dt><dd>{money(-summary.refunds)}</dd></div></>:<div><dt>Net cash for this day</dt><dd>{money(expected-active.opening)}</dd></div>}
+          <div><dt>Expected cash</dt><dd>{money(expected)}</dd></div>
+        </dl>
+        <small>Payroll, advances and supplier payments are tracked outside this drawer.</small>
+      </article>}
       {(active||summary.days[0]?.day!==summary.day_start)?<form key={active?.day??"open"} onSubmit={e=>{
         e.preventDefault()
         const value=String(new FormData(e.currentTarget).get("cash"))
         const day=active?.day??summary.day_start
-        if(!confirm((active?"Finalize "+day+" permanently":"Open "+day)+" with BDT "+value+"?"))return
+        if(!confirm((active?"Finalize "+day+" permanently":"Open "+day)+" with BDT "+value+"? "+balance))return
         void run(async()=>{
-          const result=await api(active?"/close":"/open",{day,cash:poisha(value)})
+          const result=await api(active?"/close":"/open",{day,cash:poisha(value),expected})
+          setCash("")
           notify(active?"Closed. Difference "+money(result.variance):"Drawer opened.")
           setSummary(await api("/today"))
         })
       }}>
-        <label>{active?"Final counted cash for "+active.day:"Opening cash"} (BDT)<input required name="cash" inputMode="decimal"/></label>
+        <label>{active?"Final counted cash for "+active.day:"Opening cash"} (BDT)<input required name="cash" inputMode="decimal" pattern="[0-9]{1,9}([.][0-9]{1,2})?" value={cash} onChange={e=>setCash(e.target.value)}/></label>
+        <output className="drawerBalance" data-balanced={difference===0}>{balance}</output>
         <button disabled={busy}>{active?"Close day":"Open drawer"}</button>
       </form>:<p>Closed for today.</p>}
       <details><summary>Recent drawer days</summary>{summary.days.map(d=><p key={d.day}>{d.day} / Opened by {d.opened_by} with {money(d.opening)} / {d.closed_by?"Closed by "+d.closed_by+" / Counted "+money(d.counted!)+" / Difference "+money(d.variance!):"Open"}</p>)}</details>

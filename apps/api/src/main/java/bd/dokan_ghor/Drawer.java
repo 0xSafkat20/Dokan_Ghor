@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-record DrawerAction(@NotNull java.time.LocalDate day,@NotNull @Min(0) @Max(99999999999L) Long cash){}
+record DrawerAction(@NotNull java.time.LocalDate day,@NotNull @Min(0) @Max(99999999999L) Long cash,Long expected){}
 record Exchange(@Positive long original,@Positive long code,@Positive long replacement){}
 
 @RestController
@@ -42,13 +42,20 @@ class Drawer {
     public Map<String,Long> close(@Valid @RequestBody DrawerAction action,Principal actor){
         var row=db.queryForList("SELECT opening FROM drawer_days WHERE day=? AND closed_at IS NULL FOR UPDATE",action.day());
         if(row.isEmpty())throw new ResponseStatusException(HttpStatus.CONFLICT);
-        long net=db.queryForObject("""
-            SELECT coalesce((SELECT sum(total+delivery) FROM cash_sales WHERE (sold_at AT TIME ZONE 'Asia/Dhaka')::date=?),0)
-             - coalesce((SELECT sum(price) FROM sale_items WHERE (returned_at AT TIME ZONE 'Asia/Dhaka')::date=?),0)
-            """,Long.class,action.day(),action.day());
+        long net=netFor(db,action.day());
+        long expected=(Long)row.getFirst().get("opening")+net;
+        if(action.expected()!=null && action.expected()!=expected)
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         db.update("UPDATE drawer_days SET closed_at=now(),closed_by=?,counted=?,net=? WHERE day=?",
             actor.getName(),action.cash(),net,action.day());
-        return Map.of("variance",action.cash()-net-(Long)row.getFirst().get("opening"));
+        return Map.of("expected",expected,"variance",action.cash()-expected);
+    }
+
+    static long netFor(JdbcTemplate db,java.time.LocalDate day){
+        return db.queryForObject("""
+            SELECT coalesce((SELECT sum(total+delivery) FROM cash_sales WHERE (sold_at AT TIME ZONE 'Asia/Dhaka')::date=?),0)
+             - coalesce((SELECT sum(price) FROM sale_items WHERE (returned_at AT TIME ZONE 'Asia/Dhaka')::date=?),0)
+            """,Long.class,day,day);
     }
 
     @PostMapping("/exchange")

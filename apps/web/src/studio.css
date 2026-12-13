@@ -319,3 +319,13 @@ body .shop button:not(.reset,.quantity button){background:var(--accent)}
   body main[data-view]>header form{gap:6px}
  }
 }
+
+@media screen {
+ main[data-view=Returns] .drawerReview{display:block;background:white;padding:var(--pad);border:1px solid var(--line)}
+ .drawerReview dl>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;flex-wrap:wrap}
+ .drawerReview dd{margin:0;font-weight:650}
+ .drawerReview dl>div:last-child{border-top:1px solid var(--line);margin-top:6px;color:var(--brand-ink);font-size:18px;font-weight:700}
+ .drawerBalance{color:var(--warning);font-weight:700}
+ .drawerBalance:empty{display:none}
+ .drawerBalance[data-balanced=true]{color:var(--positive)}
+}

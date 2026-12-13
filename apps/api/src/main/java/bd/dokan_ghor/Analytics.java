@@ -42,7 +42,7 @@ class Analytics {
     Map<String,Boolean> cancel(@PathVariable UUID id,@Valid @RequestBody Reason body,Principal actor){
         int n=db.update("""
             INSERT INTO expense_voids(expense_id,actor,reason)
-            SELECT id,?,? FROM operating_expenses WHERE id=? ON CONFLICT DO NOTHING
+            SELECT id,?,? FROM operating_expenses WHERE id=? AND NOT EXISTS (SELECT 1 FROM staff_months WHERE expense_id=operating_expenses.id) ON CONFLICT DO NOTHING
             """,actor.getName(),body.reason().strip(),id);
         if(n!=1)throw new ResponseStatusException(HttpStatus.CONFLICT);
         return Map.of("saved",true);
@@ -77,7 +77,8 @@ class Analytics {
             LEFT JOIN units u ON r.id=u.receipt_id GROUP BY v.sku ORDER BY qty,v.name
             """);
         var expenses=db.queryForList("""
-            SELECT id,business_day AS day,description,amount,recorded_by,v.reason,v.actor,v.posted FROM operating_expenses LEFT JOIN expense_voids v ON v.expense_id=id
+            SELECT id,business_day AS day,description,amount,recorded_by,
+              EXISTS(SELECT 1 FROM staff_months WHERE expense_id=operating_expenses.id) AS payroll,v.reason,v.actor,v.posted FROM operating_expenses LEFT JOIN expense_voids v ON v.expense_id=id
             WHERE business_day BETWEEN ? AND ? ORDER BY business_day DESC, recorded_at DESC
             """,start,end);
         return Map.of("activity",activity,"stock",stock,"expenses",expenses);

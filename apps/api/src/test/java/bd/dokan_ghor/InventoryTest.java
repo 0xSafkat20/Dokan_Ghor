@@ -252,6 +252,33 @@ class InventoryTest {
     }
     @Test
     @org.springframework.transaction.annotation.Transactional
+    void clothingAndRepricing() throws Exception {
+        var owner=login("admin","integration-admin");
+        String receipt=sample.replace("BAG-BLU","SHIRT-M").replace("43851212","93851212")
+            .replace("{","{\"size\":\"M\",\"colour\":\"Blue\",\"profit\":25000,");
+        mvc.perform(post("/api/v1/receipts").session(owner).with(csrf()).contentType("application/json")
+            .content(receipt)).andExpect(status().isCreated());
+        String restock=receipt.replace("93851212","93851213").replace("60000","61000")
+            .replace("85000","86000").replace("P-17","P-18").replace("{","{\"revision\":0,");
+        mvc.perform(post("/api/v1/receipts").session(owner).with(csrf()).contentType("application/json")
+            .content(restock)).andExpect(status().isCreated());
+        assertEquals(86000L,db.queryForObject("SELECT price FROM variants WHERE sku='SHIRT-M'",Long.class));
+        mvc.perform(post("/api/v1/receipts").session(owner).with(csrf()).contentType("application/json")
+            .content(restock.replace("93851213","93851214"))).andExpect(status().isConflict());
+        var image=new java.awt.image.BufferedImage(8,8,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var bytes=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image,"jpeg",bytes);
+        String encoded=java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());
+        mvc.perform(put("/api/v1/team/products/SHIRT-M").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"size\":\"M\",\"colour\":\"Blue\",\"photo\":\""+encoded+"\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/store/photo/SHIRT-M")).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/team/listing/SHIRT-M").session(owner).with(csrf()).param("publish","true"))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/store/photo/SHIRT-M")).andExpect(status().isOk()).andExpect(content().contentType("image/jpeg"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
     void commerceFlow() throws Exception {
         var owner=login("admin","integration-admin");
         mvc.perform(post("/api/v1/team").session(owner).with(csrf()).contentType("application/json").content("""
@@ -278,14 +305,36 @@ class InventoryTest {
             """.formatted(id);
         mvc.perform(post("/api/v1/store").contentType("application/json").content(order)).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/store").with(csrf()).contentType("application/json").content(order)).andExpect(status().isOk());
+        String other=java.util.UUID.randomUUID().toString();
+        mvc.perform(post("/api/v1/store").with(csrf()).contentType("application/json")
+            .content(order.replace(id,other).replace("\"qty\":1","\"qty\":10"))).andExpect(status().isOk());
         String url="/api/v1/orders/"+id;
         mvc.perform(post(url).session(employee).with(csrf()).contentType("application/json")
             .content("{\"action\":\"CONFIRMED\"}")).andExpect(status().isOk());
-        long code=db.queryForObject("SELECT code FROM units JOIN receipts ON receipt_id=id WHERE sku='WEB-TEST' LIMIT 1",Long.class);
+        mvc.perform(post("/api/v1/orders/"+other).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"action\":\"CONFIRMED\"}")).andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/store")).andExpect(jsonPath("$.products[0].qty").value(9));
+        mvc.perform(post(url).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"action\":\"RELEASE\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/store")).andExpect(jsonPath("$.products[0].qty").value(10));
+        mvc.perform(post(url).session(employee).with(csrf()).contentType("application/json")
+            .content("{\"action\":\"CONFIRMED\"}")).andExpect(status().isOk());
+        long code=db.queryForObject("SELECT code FROM units JOIN receipts ON receipt_id=id WHERE sku='WEB-TEST' AND reserved_for IS NOT NULL LIMIT 1",Long.class);
         db.update("INSERT INTO drawer_days(day,opening,opened_by) VALUES((now() AT TIME ZONE 'Asia/Dhaka')::date,0,'admin')");
-        String paid="{\"action\":\"PAID\",\"codes\":["+code+"]}";
+        mvc.perform(get("/api/v1/orders").session(employee))
+            .andExpect(jsonPath("$[?(@.state=='CONFIRMED')].held").value(org.hamcrest.Matchers.contains(Long.toString(code))));
+        var token=db.queryForObject("SELECT token FROM units WHERE code=?",java.util.UUID.class,code);
+        mvc.perform(post("/api/v1/sales").session(employee).with(csrf()).contentType("application/json").content("""
+            {"id":"%s","items":[{"token":"%s","revision":0}],"tendered":85000}
+            """.formatted(java.util.UUID.randomUUID(),token))).andExpect(status().isConflict());
+        db.update("UPDATE variants SET price=92000,revision=revision+1 WHERE sku='WEB-TEST'");
+        mvc.perform(post(url).session(employee).with(csrf()).contentType("application/json")
+            .content("{\"action\":\"PAID\",\"codes\":[999999]}")).andExpect(status().isConflict());
+        String paid="{\"action\":\"PAID\",\"delivery\":6000,\"codes\":["+code+"]}";
         mvc.perform(post(url).session(employee).with(csrf()).contentType("application/json").content(paid))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.cashier").value("shop_test"));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.cashier").value("shop_test"))
+            .andExpect(jsonPath("$.delivery").value(6000)).andExpect(jsonPath("$.tendered").value(91000))
+            .andExpect(jsonPath("$.source").value("Website"));
         mvc.perform(post(url).session(employee).with(csrf()).contentType("application/json").content(paid))
             .andExpect(status().isConflict());
         mvc.perform(get("/api/v1/team/reports/sales").session(owner).param("month",month))

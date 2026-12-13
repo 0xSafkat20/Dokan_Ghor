@@ -3,6 +3,8 @@ import assert from "node:assert/strict"
 import {csv} from "../apps/web/src/reports.ts"
 import {randomUUID} from "node:crypto"
 const origin="http://127.0.0.1:5194"
+const apiOnly=process.argv.includes("--api-only")
+if(apiOnly) console.log("API-only check. React page availability is not tested.")
 const password=process.env.DG_CHECK_PASSWORD
 assert.ok(password,"Provide DG_CHECK_PASSWORD for a disposable integration database")
 async function login(username,password){
@@ -23,7 +25,7 @@ async function login(username,password){
  const page=await send("/login")
  const _csrf=page.match(/name="_csrf" value="([^"]+)"/)[1]
  await send("/login","POST",new URLSearchParams({username,password,_csrf}),302)
- assert.match(await send("/"),/id="root"/)
+ if(!apiOnly) assert.match(await send("/"),/id="root"/)
  const api=(path,...args)=>send("/api/v1/"+path,...args)
  const session=await api("session")
  assert.equal(session.user,username)
@@ -46,7 +48,14 @@ for(const path of ["team",report("employees"),report("customers"),"receipts/supp
 await owner("team/"+seller+"/profile","PUT",{name:"Test Seller",address:"Dhaka",email:"",phone:"01700000000",designation:"Sales",emergency:"Test contact",shift_start:"00:00",revision:0})
 await owner("team/"+seller+"/terms","PUT",{period:month+"-01",salary:1500000,target:500000,rate:500,revision:0})
 await owner("team/"+seller+"/attendance","PUT",{day,status:"Present"})
-await owner("receipts","POST",{id:randomUUID(),sku,name:"Test bag",category:"Bags",cost:50000,price:85000,reorder:1,qty:2,supplier:"Test supplier",invoice:tag,received:day,notes:""},201)
+await owner("receipts","POST",{id:randomUUID(),sku,name:"Test bag",category:"Bags",size:"M",colour:"Olive",profit:35000,cost:50000,price:85000,reorder:1,qty:2,supplier:"Test supplier",invoice:tag,received:day,notes:""},201)
+const detail="team/products/"+sku
+await staff(detail,"PUT",{size:"L",colour:"Blue"},403)
+await owner(detail,"PUT",{size:"M",colour:"Olive"})
+const garment=(await staff("stock")).find(p=>p.sku===sku)
+assert.equal(garment.size,"M")
+assert.equal(garment.colour,"Olive")
+assert.equal(garment.profit,undefined)
 const buyer=await staff("customers","POST",{name:"Customer "+tag,phone:"01700000001",address:"Dhaka",email:""})
 const [unit]=await staff("units?sku="+sku)
 if(!(await owner("dashboard")).drawer)await owner("returns/open","POST",{day,cash:0})
@@ -82,7 +91,7 @@ const id=randomUUID()
 const request=await fetch(origin+"/api/v1/store",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":csrf,cookie:catalog.headers.getSetCookie()[0].split(";")[0]},body:JSON.stringify({id,buyer:"Store buyer",phone:"01700000002",address:"Dhaka",lines:[{sku,qty:1,price:90000}]})})
 assert.equal(request.status,200)
 await staff("orders/"+id,"POST",{action:"CONFIRMED"})
-assert.equal((await staff("orders/"+id,"POST",{action:"PAID",codes:[remaining.code]})).cashier,seller)
+assert.equal((await staff("orders/"+id,"POST",{action:"PAID",codes:(await staff("orders")).find(o=>o.id===id).held.split(",").map(Number)})).cashier,seller)
 assert.equal((await staff("dashboard")).month_net,175000)
 const workforce="workforce?period="+month+"-01"
 const tomorrow=new Date(Date.parse(day)+86400000).toISOString().slice(0,10)
@@ -119,6 +128,10 @@ await owner(pay,"PUT",{...entries,paid:true,revision:2})
 await owner(pay,"PUT",{...entries,revision:3},409)
 await owner("team/"+seller+"/terms","PUT",{...terms,revision:3},409)
 assert.ok((await staff("workforce?period="+last)).pay[0].paid_at)
+const expenses=(await owner("analytics?start="+day+"&end="+day)).expenses.filter(e=>e.payroll&&e.description.endsWith("/ "+seller))
+assert.equal(expenses.length,1)
+assert.equal(expenses[0].amount,92000)
+await owner("analytics/expenses/"+expenses[0].id+"/void","POST",{reason:"Locked payroll"},409)
 console.log("Verified personal payroll, check-in/out, leave decisions, payment and stale-write protection")
 await owner("team/"+seller,"PATCH",{version:0,active:false,print:false,sell:false,orders:false})
 await staff("session","GET",undefined,401)

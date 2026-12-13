@@ -48,6 +48,11 @@ class Checkout {
     @PostMapping
     @Transactional
     public Map<String,Object> pay(@Valid @RequestBody CashOrder order, Principal actor){
+        return settle(order,actor,Map.of());
+    }
+
+    // Website quotes come only from locked order lines, never from POS input.
+    Map<String,Object> settle(CashOrder order, Principal actor, Map<UUID,Long> quotes){
         var items=order.items().stream().sorted(Comparator.comparing(CartItem::token)).toList();
         if(items.stream().map(CartItem::token).distinct().count()!=items.size())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -73,10 +78,10 @@ class Checkout {
             var rows=db.query("""
                 SELECT u.token,u.code,v.sku,v.name,v.price,r.cost
                 FROM units u JOIN receipts r ON u.receipt_id=r.id JOIN variants v ON r.sku=v.sku
-                WHERE u.token=? AND u.status='AVAILABLE' AND v.revision=?
+                WHERE u.token=? AND u.status='AVAILABLE' AND u.reserved_for IS NULL AND v.revision=?
                 FOR UPDATE OF v,u
                 """,(r,n)->new Piece(item.token(),r.getLong("code"),r.getString("sku"),
-                    r.getString("name"),r.getLong("price"),r.getLong("cost")),item.token(),item.revision());
+                    r.getString("name"),quotes.getOrDefault(item.token(),r.getLong("price")),r.getLong("cost")),item.token(),item.revision());
             if(rows.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT);
             pieces.add(rows.getFirst());
             total=Math.addExact(total,rows.getFirst().price());

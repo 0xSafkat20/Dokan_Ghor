@@ -1,6 +1,8 @@
+import {Mark} from "./Studio"
 import {useState} from "react"
 
 const paths:Record<string,string>={
+  Appearance:"M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z",
   Orders:"M3 5h18v15H3zM3 10h18M10 14h4",
   Reports:"M4 3h16v18H4zM8 8h8M8 12h8M8 16h5",
   Dashboard:"M3 11l9-8 9 8v10h-7v-6h-4v6H3z",
@@ -24,24 +26,31 @@ export function Icon({name}:{name:string}){
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d={paths[name]}/></svg>
 }
 export const labels:Record<string,string>={Workforce:"Attendance & pay",History:"Sales history",Labels:"QR labels",Pricing:"Edit prices",Sell:"Checkout",Scan:"Price lookup",Receive:"Receive stock",Returns:"Returns & drawer"}
-export function Navigation({admin,sell,orders,print,mode,count,disabled,visit}:{admin:boolean,sell:boolean,orders:boolean,print:boolean,mode:string,count:number,disabled:boolean,visit:(p:string)=>void}){
+export function Navigation({brand,customize,admin,sell,orders,print,mode,count,disabled,visit}:{brand:string,customize:()=>void,admin:boolean,sell:boolean,orders:boolean,print:boolean,mode:string,count:number,disabled:boolean,visit:(p:string)=>void}){
   const [expanded,set]=useState(false),[query,search]=useState("")
+
+  const main=["Dashboard",...(sell?["Sell"]:[]),...(orders?["Orders"]:[]),"Inventory",...(sell?["Customers"]:[])]
   const groups:[string,string[]][]=[
-    ["Shop",["Dashboard","Inventory",...(sell?["Sell","Customers"]:[]),"History",...(orders?["Orders"]:[]),"Scan",...(print?["Labels"]:[])]],
-    ...(admin?[["Purchasing",["Receive","Suppliers","Purchases","Pricing"]],["Management",["Returns","Analytics","Reports","Team"]]] as [string,string[]][]:[]),
-    ["Account",["Workforce","Password"]]
+    ["Sales tools",["History","Scan",...(admin?["Returns"]:[])]],
+    ["Stock tools",[...(admin?["Receive","Pricing","Suppliers","Purchases"]:[]),...(print?["Labels"]:[])]],
+    ["People",[...(admin?["Team"]:[]),"Workforce"]],["Account",["Password"]]
   ]
+  const match=(p:string)=>((labels[p]||p)+" "+p).toLowerCase().includes(query.trim().toLowerCase())
+  function link(p:string){
+    return <button key={p} disabled={disabled} aria-current={mode===p?"page":undefined} className={mode===p?"active":""} onClick={()=>{set(false);search("");visit(p)}}><Icon name={p}/>{labels[p]||p}{p==="Sell"&&count>0&&<em>{count}</em>}</button>
+  }
   return <nav className="rail" aria-label="Shop tools">
-    <div className="railTitle"><img src="/shop.svg" alt="" width="34" height="34"/>Dokan_Ghor</div>
-    <button className="menuToggle" aria-expanded={expanded} aria-controls="shopLinks" onClick={()=>set(!expanded)}>{expanded?"Close menu":"All tools"} <span aria-hidden="true">{expanded?"−":"+"}</span></button>
+    <div className="railTitle"><Mark/>{brand}</div>
+    <button className="menuToggle" aria-expanded={expanded} onClick={()=>set(!expanded)}>{expanded?"Close":"Menu ☰"}</button>
     <div id="shopLinks" className={expanded?"expanded":""}>
-    <input type="search" className="toolSearch" placeholder="Find a page" aria-label="Find a page" value={query} onChange={e=>search(e.target.value)}/>
-    {groups.map(([title,pages])=>{const links=pages.filter(p=>(p+" "+(labels[p]||"")).toLowerCase().includes(query.trim().toLowerCase()));return links.length>0&&<div key={title}><small>{title}</small>{links.map(page=>{
-      const active=page===mode
-      return <button key={page} disabled={disabled} aria-current={active?"page":undefined} className={active?"active":""}
-        onClick={()=>{search("");set(false);visit(page);window.scrollTo(0,0)}}><Icon name={page}/>{labels[page]??page}{page==="Sell"&&count>0&&<em>{count}</em>}</button>
-    })}</div>})}
-    <p className="noTool">No matching pages</p><a className="shopLink" href="/store.html" target="_blank" rel="noopener"><Icon name="Orders"/>Online store ↗</a>
+      <input type="search" className="toolSearch" placeholder="Search tools…" aria-label="Search tools" value={query} onChange={e=>search(e.target.value)}/>
+      <div><small>Workspace</small>{main.filter(match).map(link)}</div>
+      {admin&&<div><small>Insights</small>{["Analytics","Reports"].filter(match).map(link)}</div>}
+      <div><small>Manage</small>{groups.map(([title,pages])=>{
+        const items=pages.filter(p=>match(p)||title.toLowerCase().includes(query.toLowerCase()))
+        return items.length>0&&<details key={title} open={!!query||pages.includes(mode)}><summary><Icon name={pages[0]}/>{title}</summary>{items.map(link)}</details>
+      })}</div>
+      <div className="dgBottom"><button onClick={()=>{set(false);customize()}}><Icon name="Appearance"/>Appearance</button><a className="shopLink" href="/store.html" target="_blank" rel="noopener"><Icon name="Orders"/>View storefront ↗</a></div>
     </div>
   </nav>
 }

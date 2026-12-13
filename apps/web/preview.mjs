@@ -1,5 +1,6 @@
 // Isolated UI review server. No proxy or database access.
 import {createServer} from "vite"
+import {mainJs} from "./vite.config.mjs"
 import {readFileSync} from "node:fs"
 import {fileURLToPath} from "node:url"
 const root=fileURLToPath(new URL(".",import.meta.url))
@@ -27,11 +28,11 @@ const data={
  analytics:{activity:week.map((r,i)=>({...stock[i%6],...r,qty:1,cost:r.net*.6,refunds:0})),expenses:[],stock}
 }
 const banner='<div style="background:#ffefc9;color:#593a04;text-align:center;padding:7px;font:14px system-ui">UI preview · Sample data only · Saving is disabled · <a href="/">Dashboard</a> · <a href="/login">Login</a> · <a href="/store.html">Store</a></div>'
-const server=await createServer({root,configFile:false,server:{host:"127.0.0.1",port:5192,strictPort:true},plugins:[{
- name:"review",transformIndexHtml(html){return html.replace("<body>","<body>"+banner)},
+const server=await createServer({root,configFile:false,server:{host:"127.0.0.1",port:5192,strictPort:true},plugins:[mainJs,{
+ name:"review",
  configureServer(server){server.middlewares.use((req,res,next)=>{
    const url=new URL(req.url,"http://localhost")
-   if(url.pathname==="/login"||url.pathname==="/logout"){
+   if(url.pathname==="/login.html"||url.pathname==="/login"||url.pathname==="/logout"){
      const html=readFileSync(new URL("../api/src/main/java/bd/dokan_ghor/LoginPage.java",import.meta.url),"utf8").split('"""')[1]
      res.setHeader("Content-Type","text/html; charset=utf-8")
      return res.end(html.replace("ERROR_NOTICE",banner).replace("<form ","<form onsubmit=\"return false\" ").replace("<button>Log in","<button disabled>Log in"))

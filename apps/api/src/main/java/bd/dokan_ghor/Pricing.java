@@ -68,7 +68,7 @@ class Pricing {
         int count=db.update("""
             WITH marked AS (
                 UPDATE units u SET last_print_revision=?
-                FROM receipts r WHERE u.receipt_id=r.id AND u.status='AVAILABLE'
+                FROM receipts r WHERE u.receipt_id=r.id AND u.status='AVAILABLE' AND u.reserved_for IS NULL
                   AND r.sku=? AND u.token IN (%s)
                 RETURNING u.token
             )

@@ -29,7 +29,7 @@ class CheckoutConcurrencyTest {
         db.update("INSERT INTO drawer_days(day,opening,opened_by) VALUES((now() AT TIME ZONE 'Asia/Dhaka')::date,10000,'admin') ON CONFLICT DO NOTHING");
         UUID id=UUID.randomUUID();
         receiving.post(new Receipt(id,sku,"Bag","Bags",85000,60000,0,1,
-            "Demo",sku,LocalDate.of(2026,1,1),""),"admin");
+            "Demo",sku,LocalDate.of(2026,1,1),"",null,null,null,null),"admin");
         return db.queryForObject("SELECT token FROM units WHERE receipt_id=?",UUID.class,id);
     }
 

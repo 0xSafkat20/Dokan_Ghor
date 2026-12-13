@@ -32,7 +32,7 @@ function Payroll({p,period,admin,save}:{p:Pay,period:string,admin:boolean,save:S
    download("Salary-"+p.login+"-"+period.slice(0,7)+".txt",text,"text/plain;charset=utf-8")
  }
  function submit(paid:boolean){
-  if(!valid||paid&&!confirm("Record "+money(due!)+" as already paid to "+p.full_name+"? This locks the month. No money will be transferred."))return
+  if(!valid||paid&&!confirm("Record "+money(due!)+" as already paid to "+p.full_name+"? This locks the month and records any positive balance as a payroll expense today. No money will be transferred."))return
   void save("team/payroll/"+p.login,{period,revision:p.revision,bonus:poisha(bonus),advance:poisha(advance),deduction:poisha(deduction),memo,paid,expected:due},"PUT")
  }
  return <article>

@@ -76,7 +76,7 @@ class Suppliers {
         if(e.code()!=null){
             var units=db.queryForList("""
                 SELECT u.token,r.cost FROM units u JOIN receipts r ON u.receipt_id=r.id
-                WHERE u.code=? AND r.supplier=? AND u.status='AVAILABLE' FOR UPDATE OF u
+                WHERE u.code=? AND r.supplier=? AND u.status='AVAILABLE' AND u.reserved_for IS NULL FOR UPDATE OF u
                 """,e.code(),e.supplier());
             if(units.size()!=1)throw conflict;
             token=units.getFirst().get("token");

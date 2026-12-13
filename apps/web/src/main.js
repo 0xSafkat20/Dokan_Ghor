@@ -1,3 +1,5 @@
+// CRM workspace and page navigation. Vite compiles React JSX in this file.
+import {Fields,ReceivingPrices,DetailsEditor} from "./Clothing"
 import {Workforce} from "./Workforce"
 import {Dashboard} from "./Dashboard"
 import {Reports} from "./OwnerReports"
@@ -7,10 +9,10 @@ import {Suppliers} from "./Suppliers"
 import {Purchases} from "./PurchaseHistory"
 import {Analytics} from "./AnalyticsPanel"
 import {Returns} from "./Returns"
-import {Customers,type Buyer} from "./Customers"
+import {Customers} from "./Customers"
 import {addUnit,payment} from "./cart"
 import {Team} from "./Team"
-import {useEffect,useState,useRef, type FormEvent} from "react"
+import {useEffect,useState,useRef} from "react"
 import {createRoot} from "react-dom/client"
 import {QRCodeSVG} from "qrcode.react"
 import jsQR from "jsqr"
@@ -19,16 +21,9 @@ import {changePayload,tagState} from "./pricing"
 import "./style.css"
 import "./workspace.css"
 import "./theme.css"
+import {useStudio,Studio} from "./Studio"
 
-type Summary={delivery:number,source:string,number:number,total:number,tendered:number,change_due:number,sold_at:string}
-type Sale=Summary&{customer_name:string|null,cashier:string,items:{name:string,price:number,code:number}[]}
-type PriceLog={revision:number,old_price:number,new_price:number,changed_at:string,actor:string,reason:string}
-type Product={published:boolean,revision:number,sku:string,name:string,category:string,price:number,qty:number,reorder:number}
-type Unit=Pick<Product,"sku"|"name"|"category"|"price">&{revision:number,last_print_revision:number|null,code:number,token:string,status:string,receipt:string,received:string}
-type Session={sell:boolean,orders:boolean,admin:boolean,print:boolean,user:string,csrf:string,shop:string}
-type Batch={invoice:string,supplier:string,cost:number,qty:number,notes:string,received:string,id:string}
-
-async function api<T>(path:string,options?:RequestInit):Promise<T>{
+async function api(path,options){
   const response=await fetch("/api/v1/"+path,options)
   if(response.status===401 || response.redirected){location.assign("/login");throw Error("Please sign in.")}
   if(response.status===409 && path!=="receipts")throw Error("Price or availability changed. Reopen the product to refresh.")
@@ -37,11 +32,11 @@ async function api<T>(path:string,options?:RequestInit):Promise<T>{
   return response.json()
 }
 
-function Camera({read}:{read:(code:string)=>void}){
-  const video=useRef<HTMLVideoElement>(null)
+function Camera({read}){
+  const video=useRef(null)
   const [error,setError]=useState("")
   useEffect(()=>{
-    let active=true, stream:MediaStream|undefined, timer=0
+    let active=true, stream, timer=0
     async function start(){
       if(!navigator.mediaDevices)throw Error()
       stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})
@@ -49,7 +44,7 @@ function Camera({read}:{read:(code:string)=>void}){
       if(!active||!el){stream.getTracks().forEach(t=>t.stop());return}
       el.srcObject=stream
       await el.play()
-      const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d")!
+      const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d")
       function scan(){
         if(!active||!el)return
         if(el.videoWidth){
@@ -71,41 +66,43 @@ function Camera({read}:{read:(code:string)=>void}){
 }
 
 function App(){
-  const [session,setSession]=useState<Session>()
-  const [stock,setStock]=useState<Product[]>([])
+  const {theme,set}=useStudio(),[editing,edit]=useState(false)
+
+  const [session,setSession]=useState()
+  const [stock,setStock]=useState([])
   const [mode,setMode]=useState("Dashboard")
   const [message,msg]=useState("")
   const [search,find]=useState("")
   const [category,filter]=useState("")
   const [low,onlyLow]=useState(false)
-  const [units,setUnits]=useState<Unit[]>([])
-  const [batches,history]=useState<Batch[]>([])
-  const [selected,select]=useState<string[]>([])
+  const [units,setUnits]=useState([])
+  const [batches,history]=useState([])
+  const [selected,select]=useState([])
   const [labelSku,setLabelSku]=useState("")
-  const [existing,choose]=useState<Product>()
+  const [existing,choose]=useState()
   const [busy,wait]=useState(false)
   const [camera,showCamera]=useState(false)
   const request=useRef("")
-  const [changes,setChanges]=useState<PriceLog[]>([])
+  const [changes,setChanges]=useState([])
   const [reason,setReason]=useState("Initial labels")
   const [ready,setReady]=useState(false)
-  const [cart,setCart]=useState<Unit[]>([])
+  const [cart,setCart]=useState([])
   const [cash,tender]=useState("")
-  const [sale,setSale]=useState<Sale>()
-  const [recent,setRecent]=useState<Summary[]>([])
-  const [buyer,setBuyer]=useState<Buyer>()
-  const [pending,setPending]=useState<string>()
+  const [sale,setSale]=useState()
+  const [recent,setRecent]=useState([])
+  const [buyer,setBuyer]=useState()
+  const [pending,setPending]=useState()
   const paid=/^\d{1,9}(\.\d{1,2})?$/.test(cash)?poisha(cash):0
   const [source,channel]=useState("Shop"),[fee,setFee]=useState(""),[notes,note]=useState("")
   const delivery=fee===""?0:/^\d{1,9}(\.\d{1,2})?$/.test(fee)?poisha(fee):-1
   const bill=payment(cart,paid,Math.max(delivery,0))
   async function loadSales(){
-    try{setRecent(await api<Summary[]>("sales"))}catch{msg("Unable to refresh sales history.")}
+    try{setRecent(await api("sales"))}catch{msg("Unable to refresh sales history.")}
   }
-  async function add(code:string){
+  async function add(code){
     showCamera(false);wait(true);msg("")
     try{
-      const [unit]=await api<Unit[]>("units?code="+encodeURIComponent(code.trim()))
+      const [unit]=await api("units?code="+encodeURIComponent(code.trim()))
       if(!unit)throw Error("Unknown unit code.")
       addUnit(cart,unit)
       setCart([...cart,unit]);setSale(undefined)
@@ -117,59 +114,59 @@ function App(){
     const body=pending||JSON.stringify({id:crypto.randomUUID(),tendered:paid,source,delivery,notes,customerId:buyer?.id??null,items:cart.map(({token,revision})=>({token,revision}))})
     wait(true);msg("");setPending(body)
     try{
-      const res=await fetch("/api/v1/sales",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session!.csrf},body})
+      const res=await fetch("/api/v1/sales",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session.csrf},body})
       if(res.status===423){setPending(undefined);msg("Drawer closed. Ask an admin to open today’s drawer under Returns.");return}
       if(res.status===409||res.status===400){
         setPending(undefined);msg("Review price and stock. Remove and scan changed items again.");return
       }
       if(res.status===401||res.status===403||res.redirected){location.assign("/login");return}
       if(!res.ok)throw Error()
-      const receipt:Sale=await res.json()
+      const receipt=await res.json()
       setSale(receipt);setBuyer(undefined);setPending(undefined);setCart([]);tender("");channel("Shop");setFee("");note("")
       await loadSales();await refresh().catch(()=>msg("Sale saved. Refresh inventory."))
     }catch{msg("Payment status uncertain. Retry the same sale without taking cash again.")}
     finally{wait(false)}
   }
-  const [supplierNames,setSupplierNames]=useState<string[]>([])
+  const [supplierNames,setSupplierNames]=useState([])
   useEffect(()=>{
     if(mode!=="Receive"||!session?.admin)return
-    api<{name:string}[]>("receipts/suppliers").then(rows=>setSupplierNames(rows.map(r=>r.name)))
+    api("receipts/suppliers").then(rows=>setSupplierNames(rows.map(r=>r.name)))
       .catch(()=>msg("Supplier list unavailable. Verify spelling before receiving stock."))
   },[mode,session])
   const admin=session?.admin
-  function go(page:string){
+  function go(page){
     window.scrollTo(0,0)
     if(page==="Sell"||page==="History")void loadSales()
     setReady(false);setChanges([]);setMode(page);setLabelSku("");msg("");showCamera(false);setUnits([]);history([]);select([]);choose(undefined)
   }
-  async function refresh(){setStock(await api<Product[]>("stock"))}
+  async function refresh(){setStock(await api("stock"))}
   useEffect(()=>{
-    api<Session>("session").then(setSession).then(refresh).catch(e=>msg(e.message))
+    api("session").then(setSession).then(refresh).catch(e=>msg(e.message))
     const timer=setInterval(()=>refresh().catch(()=>msg("Unable to refresh. Stock may be stale.")),15000)
     return ()=>clearInterval(timer)
   },[])
-  async function labels(sku:string,id?:string){
+  async function labels(sku,id){
     go("Labels");setLabelSku(sku);setReason(id?"Initial labels":"Replacement tags");wait(true)
     try{
       const query="?sku="+encodeURIComponent(sku)
-      const rows=await api<Unit[]>("units"+query)
+      const rows=await api("units"+query)
       setUnits(rows);select(rows.filter(u=>u.receipt===id).map(u=>u.token))
-      if(admin)history(await api<Batch[]>("receipts"+query))
+      if(admin)history(await api("receipts"+query))
     }catch(e){msg(String(e))}finally{wait(false)}
   }
-  async function editPrice(p:Product){
+  async function editPrice(p){
     go("Pricing");choose(p);wait(true)
-    try{setChanges(await api<PriceLog[]>("prices/"+p.sku))}
+    try{setChanges(await api("prices/"+p.sku))}
     catch(e){msg(String(e))}finally{wait(false)}
   }
-  async function savePrice(e:FormEvent<HTMLFormElement>){
+  async function savePrice(e){
     e.preventDefault()
     if(!existing)return
     const f=new FormData(e.currentTarget)
     wait(true)
     try{
       const body=changePayload(String(f.get("price")),existing.price,existing.revision,String(f.get("reason")))
-      await api("prices/"+existing.sku,{method:"PATCH",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session!.csrf},body:JSON.stringify(body)})
+      await api("prices/"+existing.sku,{method:"PATCH",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session.csrf},body:JSON.stringify(body)})
       await labels(existing.sku)
       await refresh()
     }catch(e){msg(String(e))}finally{wait(false)}
@@ -178,31 +175,33 @@ function App(){
     wait(true);msg("")
     try{
       const p=units[0]
-      await api("print-jobs/"+p.sku,{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session!.csrf},
+      await api("print-jobs/"+p.sku,{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session.csrf},
         body:JSON.stringify({revision:p.revision,tokens:selected,reason})})
       setUnits(units.map(u=>selected.includes(u.token)?{...u,last_print_revision:u.revision}:u))
       setReady(true)
       requestAnimationFrame(()=>requestAnimationFrame(()=>{window.print();setReady(false);wait(false)}))
     }catch(e){msg(String(e));wait(false)}
   }
-  async function receive(event:FormEvent<HTMLFormElement>){
+  async function receive(event){
     event.preventDefault()
-    const f=Object.fromEntries(new FormData(event.currentTarget)) as Record<string,string>
+    const f=Object.fromEntries(new FormData(event.currentTarget))
     wait(true)
     try{
       request.current ||= crypto.randomUUID()
       const sku=f.sku.trim().toUpperCase()
-      const body={...f,id:request.current,sku,price:poisha(f.price),cost:poisha(f.cost),qty:Number(f.qty),reorder:Number(f.reorder)}
-      const result=await api<{id:string}>("receipts",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session!.csrf},body:JSON.stringify(body)})
+      const profit=f.profit?poisha(f.profit):null
+      if(existing&&profit!==null&&existing.price!==poisha(f.price)&&!confirm("Change all "+sku+" retail labels to "+money(poisha(f.price))+"?"))return
+      const body={...f,profit,revision:existing?.revision,id:request.current,sku,price:poisha(f.price),cost:poisha(f.cost),qty:Number(f.qty),reorder:Number(f.reorder)}
+      const result=await api("receipts",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session.csrf},body:JSON.stringify(body)})
       request.current=""
       await labels(sku,result.id)
       await refresh()
     }catch(e){msg(String(e))}finally{wait(false)}
   }
-  async function lookup(code:string){
+  async function lookup(code){
     showCamera(false);setUnits([]);msg("");wait(true)
     try{
-      const rows=await api<Unit[]>("units?code="+encodeURIComponent(code.trim()))
+      const rows=await api("units?code="+encodeURIComponent(code.trim()))
       if(!rows.length)msg("No matching unit found.")
       setUnits(rows)
     }catch{msg("Check the code and connection, then try again.")}finally{wait(false)}
@@ -210,12 +209,13 @@ function App(){
   useEffect(()=>{document.title=(pageLabels[mode]||mode)+" | Dokan_Ghor"},[mode])
   if(!session)return <main className="loading"><article><h1>Dokan_Ghor</h1><p role="status">{message||"Opening your workspace…"}</p>{message&&<button onClick={()=>location.reload()}>Retry</button>}</article></main>
   const visible=stock.filter(p=>(!low||p.qty<=p.reorder)&&(!category||p.category===category)&&
-    [p.name,p.sku,p.category,money(p.price),String(p.price/100)].join(" ").toLowerCase().includes(search.toLowerCase()))
-  return <><main data-view={mode}>
-    <header><div className="crumb"><Icon name={mode}/><span>{session.shop}</span><i>/</i><strong>{pageLabels[mode]||mode}</strong></div><form action="/logout" method="post"><input type="hidden" name="_csrf" value={session.csrf}/><span className="avatar" aria-hidden="true">{session.user.slice(0,2).toUpperCase()}</span><span className="identity">{session.user}<small>{admin?"Administrator":"Staff"}</small></span><button>Sign out</button></form></header>
-    <Navigation sell={session.sell} orders={session.orders} print={session.print} admin={session.admin} mode={mode} count={cart.length} disabled={busy||!!pending} visit={page=>{request.current="";go(page)}}/>
+    [p.name,p.sku,p.category,p.size,p.colour,money(p.price),String(p.price/100)].join(" ").toLowerCase().includes(search.toLowerCase()))
+  const brand=theme.brand||session.shop.replaceAll("_"," ")
+  return <>{editing&&<Studio theme={theme} set={set} close={()=>edit(false)}/>}<main data-view={mode}>
+    <header><div className="crumb"><Icon name={mode}/><span>{session.csrf==="preview"?"Demo · Read only":brand}</span><i>/</i><strong>{pageLabels[mode]||mode}</strong></div><form action="/logout" method="post"><input type="hidden" name="_csrf" value={session.csrf}/><button type="button" aria-label="Customize appearance" title="Customize appearance" onClick={()=>edit(true)}><Icon name="Appearance"/></button><span className="avatar" aria-hidden="true">{session.user.slice(0,2).toUpperCase()}</span><span className="identity">{session.user}<small>{admin?"Administrator":"Staff"}</small></span>{session.csrf==="preview"?<a href="/login.html">Login preview</a>:<button>Sign out</button>}</form></header>
+    <Navigation brand={brand} customize={()=>edit(true)} sell={session.sell} orders={session.orders} print={session.print} admin={session.admin} mode={mode} count={cart.length} disabled={busy||!!pending} visit={page=>{request.current="";go(page)}}/>
     {message&&<p role="alert">{message}</p>}
-    {mode==="Dashboard"&&<Dashboard session={session} visit={go}/> }
+    {mode==="Dashboard"&&<Dashboard session={session} theme={theme} stock={stock} visit={p=>{if(p==="Low"||p==="Inventory"){onlyLow(p==="Low");find("");filter("")}go(p==="Low"?"Inventory":p)}}/> }
     {mode==="Reports"&&admin&&<Reports csrf={session.csrf}/>}
     {mode==="Orders"&&session.orders&&<OnlineOrders csrf={session.csrf} user={session.user} admin={session.admin} refresh={refresh}/>}
     {mode==="Suppliers"&&admin&&<Suppliers csrf={session.csrf} refresh={refresh}/>}
@@ -274,7 +274,7 @@ function App(){
       <div className="listTitle"><h2>Products <small>{visible.length} of {stock.length}</small></h2>
         {(search||category||low)&&<button onClick={()=>{find("");filter("");onlyLow(false)}}>Clear filters</button>}</div>
       {!visible.length&&<p>{stock.length?"No matching products.":"No products yet. An admin can add the first receipt under Receive."}</p>}
-      {visible.map(p=><div className="row stockRow" key={p.sku}><div className="productName"><span aria-hidden="true">{p.name.slice(0,1)}</span><div><strong>{p.name}</strong><small>{p.sku} · {p.category}</small></div></div><strong>{money(p.price)}</strong>
+      {visible.map(p=><div className="row stockRow" key={p.sku}><div className="productName">{p.photographed?<img loading="lazy" width="42" height="48" style={{objectFit:"cover"}} src={"/api/v1/stock/photo/"+p.sku} alt=""/>:<span aria-hidden="true">{p.name.slice(0,1)}</span>}<div><strong>{p.name}</strong><small>{p.sku} · {p.category} {[p.colour,p.size].filter(Boolean).join(" · ")}</small></div></div><strong>{money(p.price)}</strong>
       <span className={p.qty<=p.reorder?"warning":"available"}>{p.qty} pcs {p.qty<=p.reorder?"· Low":""}</span>
       <div className="actions">{admin&&<button disabled={busy} onClick={async()=>{
         if(!confirm((p.published?"Remove from":"Publish to")+" online store: "+p.name+"?"))return
@@ -295,6 +295,10 @@ function App(){
     {mode==="Pricing"&&admin&&existing&&<>
       <h2>{existing.name} · {existing.sku}</h2>
       <p>Current price <strong>{money(existing.price)}</strong>. A change applies to every available piece. Replace old labels after saving.</p>
+      <DetailsEditor key={existing.sku} product={existing} save={async data=>{
+        await api("team/products/"+existing.sku,{method:"PUT",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session.csrf},body:JSON.stringify(data)})
+        await refresh()
+      }}/>
       <form key={existing.sku} className="entry" onSubmit={savePrice}>
         <label>New retail price (৳)<input name="price" inputMode="decimal" required/></label>
         <label>Reason<input name="reason" required maxLength={200}/></label>
@@ -311,9 +315,9 @@ function App(){
       <label>Product code<input required name="sku" pattern="[A-Za-z0-9_\-]{1,40}" readOnly={!!existing} defaultValue={existing?.sku}/></label>
       <label>Product name<input required name="name" maxLength={120} readOnly={!!existing} defaultValue={existing?.name}/></label>
       <label>Category<input required name="category" maxLength={60} readOnly={!!existing} defaultValue={existing?.category}/></label>
-      <label>Retail price (৳)<input required name="price" inputMode="decimal" readOnly={!!existing} defaultValue={existing?existing.price/100:""}/></label>
+      {!existing&&<Fields/>}
+      <ReceivingPrices product={existing}/>
       <label>Low stock at<input required name="reorder" type="number" min="0" readOnly={!!existing} defaultValue={existing?.reorder??3}/></label>
-      <label>Unit cost (৳)<input required name="cost" inputMode="decimal"/></label>
       <label>Pieces<input name="qty" type="number" required min="1" max="500" defaultValue="1"/></label>
       <label>Received on<input name="received" type="date" required defaultValue={today()} max={today()}/></label>
       <label>Supplier<input required name="supplier" list="supplier-list" maxLength={120}/><datalist id="supplier-list">{supplierNames.map(name=><option key={name} value={name}/>)}</datalist></label>
@@ -336,7 +340,7 @@ function App(){
   </main>
   {mode==="Labels"&&<div id="sheet" className={ready?"approved":""}>{units.filter(u=>selected.includes(u.token)).map(u=><div className="tag" key={u.token}><QRCodeSVG value={u.token} size={96} marginSize={4}/><div>{session.shop}<br/>{u.name}<br/>{u.sku} #{u.code}<br/><strong>{money(u.price)}</strong></div></div>)}</div>}</>
 }
-createRoot(document.getElementById("root")!).render(<App/>)
+createRoot(document.getElementById("root")).render(<App/>)
 
 
 if("serviceWorker" in navigator && window.isSecureContext && !import.meta.env.DEV) navigator.serviceWorker.register("/sw.js").catch(console.warn)

@@ -24,17 +24,21 @@ record Receipt(
     @NotBlank @Size(max=120) String supplier,
     @NotBlank @Size(max=80) String invoice,
     @NotNull LocalDate received,
-    @NotNull @Size(max=500) String notes
+    @NotNull @Size(max=500) String notes,
+    @Size(max=24) String size, @Size(max=48) String colour,
+    @PositiveOrZero @Max(99999999999L) Long profit, @PositiveOrZero Long revision
 ) {}
 
 @Service
 class Receiving {
     private final JdbcTemplate db;
-    private final Variants variants;
 
-    Receiving(JdbcTemplate db, Variants variants) {
+
+    private final Pricing pricing;
+    Receiving(JdbcTemplate db, Pricing pricing) {
+        this.pricing=pricing;
         this.db=db;
-        this.variants=variants;
+
     }
 
     @Transactional
@@ -42,14 +46,28 @@ class Receiving {
         if (r.received().isAfter(LocalDate.now(ZoneId.of("Asia/Dhaka"))))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 
-        db.update("""
-            INSERT INTO variants(sku,name,category,price,reorder_level)
-            VALUES(?,?,?,?,?) ON CONFLICT (sku) DO NOTHING
-            """,r.sku(),r.name(),r.category(),r.price(),r.reorder());
+        long price=r.profit()==null?r.price():r.cost()+r.profit();
+        if(price<1 || price>99999999999L || price!=r.price())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String size=Objects.requireNonNullElse(r.size(),"").strip();
+        String colour=Objects.requireNonNullElse(r.colour(),"").strip();
+        int created=db.update("""
+            INSERT INTO variants(sku,name,category,price,reorder_level,garment_size,colour)
+            VALUES(?,?,?,?,?,?,?) ON CONFLICT (sku) DO NOTHING
+            """,r.sku(),r.name(),r.category(),price,r.reorder(),size,colour);
+        var current=db.queryForMap("SELECT name,category,reorder_level,garment_size,colour,revision,price FROM variants WHERE sku=? FOR UPDATE",r.sku());
+        if((r.size()!=null&&!size.equals(current.get("garment_size"))) ||
+           (r.colour()!=null&&!colour.equals(current.get("colour"))))
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        if(created==0 && r.profit()!=null){
+            if(!Objects.equals(current.get("revision"),r.revision()))
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            if(!current.get("price").equals(price))
+                pricing.update(r.sku(),new Change(r.revision(),price,"Fixed profit on receipt "+r.id()),()->actor);
+        }
         db.update("INSERT INTO suppliers(name) VALUES(?) ON CONFLICT DO NOTHING",r.supplier().strip());
-        Variant v=variants.findById(r.sku()).orElseThrow();
-        if (!v.name.equals(r.name()) || !v.category.equals(r.category()) ||
-            v.price!=r.price() || v.reorderLevel!=r.reorder())
+        if (!r.name().equals(current.get("name")) || !r.category().equals(current.get("category")) ||
+            (r.profit()==null&&!current.get("price").equals(price)) || !current.get("reorder_level").equals(r.reorder()))
             throw new ResponseStatusException(HttpStatus.CONFLICT);
 
         db.update("""
@@ -82,8 +100,8 @@ class Inventory {
     @GetMapping("/stock")
     List<Map<String,Object>> stock() {
         return db.queryForList("""
-            SELECT v.sku,v.name,v.category,v.price,v.revision,v.published,v.reorder_level AS reorder,
-                count(u.token) FILTER (WHERE u.status='AVAILABLE') AS qty
+            SELECT v.sku,v.name,v.category,v.garment_size AS size,v.colour,v.photo IS NOT NULL AS photographed,v.price,v.revision,v.published,v.reorder_level AS reorder,
+                count(u.token) FILTER (WHERE u.status='AVAILABLE' AND u.reserved_for IS NULL) AS qty
             FROM variants v JOIN receipts r USING(sku)
             JOIN units u ON u.receipt_id=r.id GROUP BY v.sku ORDER BY v.name
             """);
@@ -93,7 +111,7 @@ class Inventory {
     List<Map<String,Object>> units(@RequestParam(required=false) String sku,
                                   @RequestParam(required=false) String code) {
         String query="""
-            SELECT u.last_print_revision,v.revision,u.token,u.code,u.status,v.sku,v.name,v.category,v.price,
+            SELECT u.last_print_revision,v.revision,u.token,u.code,CASE WHEN u.reserved_for IS NULL THEN u.status ELSE 'RESERVED' END AS status,v.sku,v.name,v.category,v.price,
                 r.received,r.id AS receipt
             FROM units u JOIN receipts r ON r.id=u.receipt_id
             JOIN variants v ON v.sku=r.sku
@@ -104,7 +122,7 @@ class Inventory {
             if (code.matches("(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"))
                 return db.queryForList(query+" WHERE u.token=?",UUID.fromString(code));
         } else if (sku!=null)
-            return db.queryForList(query+" WHERE v.sku=? AND u.status='AVAILABLE' ORDER BY u.code DESC",sku);
+            return db.queryForList(query+" WHERE v.sku=? AND u.status='AVAILABLE' AND u.reserved_for IS NULL ORDER BY u.code DESC",sku);
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     }
 

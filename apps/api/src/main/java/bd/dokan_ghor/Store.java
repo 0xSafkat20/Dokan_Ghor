@@ -14,7 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 record OnlineLine(@NotBlank String sku,@Min(1) @Max(100) int qty,@Positive long price){}
 record OnlineOrder(@NotNull UUID id,@NotBlank @Size(max=100) String buyer,@NotBlank @Size(max=32) String phone,
  @NotBlank @Size(max=300) String address,@NotEmpty @Size(max=100) List<@Valid @NotNull OnlineLine> lines){}
-record Decision(@NotBlank String action,@Size(max=100) List<@Positive @NotNull Long> codes){}
+record Decision(@NotBlank String action,@Size(max=100) List<@Positive @NotNull Long> codes,
+ @PositiveOrZero @Max(99999999999L) Long delivery){}
 
 @RestController
 @RequestMapping("/api/v1")
@@ -27,9 +28,9 @@ class Store {
     @GetMapping("/store")
     Map<String,Object> catalog(CsrfToken csrf){
         return Map.of("csrf",csrf.getToken(),"products",db.queryForList("""
-            SELECT v.sku,v.name,v.category,v.price,count(*) AS qty FROM variants v
+            SELECT v.sku,v.name,v.category,v.garment_size AS size,v.colour,v.photo IS NOT NULL AS photographed,v.price,count(*) AS qty FROM variants v
             JOIN receipts r ON v.sku=r.sku JOIN units u ON r.id=u.receipt_id
-            WHERE v.published AND u.status='AVAILABLE' GROUP BY v.sku ORDER BY v.name
+            WHERE v.published AND u.status='AVAILABLE' AND u.reserved_for IS NULL GROUP BY v.sku ORDER BY v.name
             """));
     }
 
@@ -52,7 +53,7 @@ class Store {
                 INSERT INTO web_lines(order_id,sku,qty,price)
                 SELECT ?,v.sku,?,v.price FROM variants v WHERE v.sku=? AND v.published AND v.price=?
                   AND (SELECT count(*) FROM units u JOIN receipts r ON u.receipt_id=r.id
-                       WHERE r.sku=v.sku AND u.status='AVAILABLE')>=?
+                       WHERE r.sku=v.sku AND u.status='AVAILABLE' AND u.reserved_for IS NULL)>=?
                 ON CONFLICT DO NOTHING
                 """,order.id(),line.qty(),line.sku(),line.price(),line.qty())!=1)throw conflict();
         }
@@ -63,6 +64,7 @@ class Store {
     List<Map<String,Object>> orders(Principal actor,jakarta.servlet.http.HttpServletRequest request){
         return db.queryForList("""
             SELECT o.id,o.state,o.placed_at,o.assigned,o.buyer,
+              (SELECT string_agg(code::text, ', ' ORDER BY code) FROM units WHERE reserved_for=o.id) AS held,
               CASE WHEN ? OR assigned=? THEN phone END AS phone,
               CASE WHEN ? OR assigned=? THEN address END AS address,
               string_agg(l.sku || ' x ' || l.qty, ', ' ORDER BY l.sku) AS items,sum(l.price*l.qty) AS total
@@ -87,44 +89,47 @@ class Store {
         UUID sale=null;
         if(action.equals("RELEASE")){
             if(!admin||!"CONFIRMED".equals(o.get("state")))throw conflict();
+            db.update("UPDATE units SET reserved_for=NULL WHERE reserved_for=?",id);
             db.update("UPDATE web_orders SET state='NEW',assigned=NULL WHERE id=?",id);
             db.update("INSERT INTO web_events(order_id,actor,action) VALUES(?,?,?)",id,user,action);
             return Map.of("state","NEW");
         }
         if(action.equals("CONFIRMED")){
-            if(!"NEW".equals(o.get("state")))throw conflict();
+            if(!"NEW".equals(o.get("state")) ||
+               !Boolean.TRUE.equals(db.queryForObject("SELECT reserve_web_units(?)",Boolean.class,id)))throw conflict();
         }else if(action.equals("CANCELLED")){
             if(!admin&&!assigned)throw conflict();
+            db.update("UPDATE units SET reserved_for=NULL WHERE reserved_for=?",id);
         }else if(action.equals("PAID")){
             if(!assigned||!"CONFIRMED".equals(o.get("state"))||decision.codes()==null)throw conflict();
             var items=new ArrayList<CartItem>();
-            Map<String,Integer> wanted=new HashMap<>();
-            long total=0;
-            for(var row:db.queryForList("SELECT * FROM web_lines WHERE order_id=?",id)){
-                int qty=(Integer)row.get("qty");
-                wanted.put(row.get("sku")+"@"+row.get("price"),qty);
-                total+=(long)row.get("price")*qty;
+            var quotes=new HashMap<UUID,Long>();
+            var held=db.queryForList("""
+                SELECT u.token,u.code,v.revision,l.price FROM units u
+                JOIN receipts r ON r.id=u.receipt_id JOIN variants v ON v.sku=r.sku
+                JOIN web_lines l ON l.order_id=u.reserved_for AND l.sku=r.sku
+                WHERE u.reserved_for=? ORDER BY u.code FOR UPDATE OF u
+                """,id);
+            var codes=decision.codes().stream().sorted().toList();
+            if(held.isEmpty() || !codes.equals(held.stream().map(row->row.get("code")).toList()))throw conflict();
+            long delivery=Objects.requireNonNullElse(decision.delivery(),0L);
+            long total=delivery;
+            for(var row:held){
+                UUID token=(UUID)row.get("token");
+                long price=(Long)row.get("price");
+                items.add(new CartItem(token,(Long)row.get("revision")));
+                quotes.put(token,price);
+                total+=price;
             }
-            for(Long code:decision.codes()){
-                var units=db.queryForList("""
-                    SELECT u.token,v.sku,v.price,v.revision FROM units u JOIN receipts r ON u.receipt_id=r.id
-                    JOIN variants v ON v.sku=r.sku WHERE u.code=? AND u.status='AVAILABLE'
-                    """,code);
-                if(units.isEmpty())throw conflict();
-                var u=units.getFirst();
-                String key=u.get("sku")+"@"+u.get("price");
-                if(wanted.merge(key,-1,Integer::sum)<0)throw conflict();
-                items.add(new CartItem((UUID)u.get("token"),(Long)u.get("revision")));
-            }
-            if(wanted.values().stream().anyMatch(n->n!=0)||total>99999999999L)throw conflict();
+            if(total>99999999999L)throw conflict();
+            db.update("UPDATE units SET reserved_for=NULL WHERE reserved_for=?",id);
             db.update("""
                 INSERT INTO customers(id,name,phone,created_by,address) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING
                 """,UUID.randomUUID(),o.get("buyer"),o.get("phone"),user,o.get("address"));
             UUID buyer=db.queryForObject("SELECT id FROM customers WHERE phone=? AND lower(name)=lower(?)",
                 UUID.class,o.get("phone"),o.get("buyer"));
             sale=UUID.randomUUID();
-            result=checkout.pay(new CashOrder(sale,items,total,buyer),actor);
-            db.update("UPDATE cash_sales SET source='Website' WHERE id=?",sale);
+            result=checkout.settle(new CashOrder(sale,items,total,buyer,"Website",delivery,""),actor,quotes);
         }else throw conflict();
         db.update("UPDATE web_orders SET state=?,assigned=coalesce(assigned,?),sale_id=? WHERE id=?",action,user,sale,id);
         db.update("INSERT INTO web_events(order_id,actor,action) VALUES(?,?,?)",id,user,action);

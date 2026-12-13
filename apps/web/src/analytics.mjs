@@ -48,7 +48,7 @@ export function reportMarkup(r,unit,allowVoid=false){
     '</div><div class="ar-card"><h2>Low stock · '+r.low.length+'</h2><small>Available inventory now at cost · '+taka(r.value)+'</small>'+
     rows(r.low,p=>'<span>'+safe(p.name)+'<small>'+safe(p.sku)+' · Reorder at '+Number(p.threshold)+'</small></span><strong>'+Number(p.qty)+' left</strong>','All products above their reorder levels.')+
     '</div></div><div class="ar-card"><h2>Expense records</h2>'+
-    rows(r.expenses,e=>'<span>'+safe(e.description)+'<small>'+safe(e.day)+(e.reason?' / Voided by '+safe(e.actor)+' / '+safe(e.reason):'')+'</small></span><strong>'+taka(e.amount)+(e.id&&!e.reason&&allowVoid?'<button data-void="'+safe(e.id)+'">Void</button>':'')+'</strong>','No expenses for these dates.')+'</div>'
+    rows(r.expenses,e=>'<span>'+safe(e.description)+'<small>'+safe(e.day)+(e.reason?' / Voided by '+safe(e.actor)+' / '+safe(e.reason):'')+'</small></span><strong>'+taka(e.amount)+(e.id&&!e.reason&&!e.payroll&&allowVoid?'<button data-void="'+safe(e.id)+'">Void</button>':'')+'</strong>','No expenses for these dates.')+'</div>'
 }
 export function workbook(report){
   const rows=[["Period","Net sales BDT"],...report.points.map(([day,n])=>[day,n/100]),

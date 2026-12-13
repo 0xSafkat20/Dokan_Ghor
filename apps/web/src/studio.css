@@ -1,0 +1,114 @@
+@media screen{
+html:root{--accent:#6546e8;--canvas:#f6f7fb;--corner:8px;--ink:#191e32;--muted:#657087;--line:#e4e7ee;--tint:color-mix(in srgb,var(--accent) 9%,white);--shadow:0 2px 3px #13213d04;--gap:18px;--pad:21px;--rail:226px}
+html[data-dense=true]{--gap:10px;--pad:14px}
+html body{background:var(--canvas);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,sans-serif}
+body :is(article,.row,.panel,details,aside,.entry,.productChooser,input,select,textarea,button,.cover,.monogram){border-radius:var(--corner)!important}
+body button.active,body button.active:enabled:hover{background:var(--accent);border-color:var(--accent);color:white}
+body button:enabled:hover{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+body main[data-view]>header{margin-bottom:24px;padding:14px 0;min-height:70px}
+body .avatar{color:var(--accent);background:var(--tint)}
+body .rail{background:white;border-right:1px solid var(--line);padding:19px 14px;scrollbar-color:#d8dce7 transparent}
+body .railTitle{color:var(--ink);font-size:19px;letter-spacing:-.6px;padding-bottom:15px}
+body .rail small{color:#778095;letter-spacing:1.15px;font-size:10px;margin:23px 12px 8px}
+body .rail input.toolSearch{background:#f8f9fc;color:var(--ink);color-scheme:light;border:1px solid var(--line);font-size:13px;margin:0}
+body .rail .toolSearch::placeholder{color:var(--muted)}
+body .rail button,body .rail summary,body .rail .shopLink{display:flex;align-items:center;background:transparent;color:#525d73;border:0;padding:10px 12px;gap:12px;font-size:14px;font-weight:500;min-height:41px;margin:1px 0;line-height:1.4}
+body .rail button.active,body .rail button.active:hover:enabled,body .rail button:hover:enabled,body .rail summary:hover,body .rail .shopLink:hover{background:var(--tint);color:var(--accent);box-shadow:none}
+body .rail button.active{font-weight:650}
+body .rail details{border:none;box-shadow:none;padding:0;margin:0}
+body .rail details>summary{list-style:none;border:0;margin:0;padding:10px 12px;border-radius:var(--corner)}
+.rail summary::-webkit-details-marker{display:none}
+.rail summary:after{content:"›";margin-left:auto;font-size:18px;line-height:1}
+.rail details[open] summary:after{transform:rotate(90deg)}
+body .rail details button{font-size:13px;padding-left:24px}
+.dgBottom{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}
+body .rail .menuToggle{display:none}
+.dgFlex,.dgControls,.dgMetrics button span,.dgItem{display:flex;align-items:center;gap:10px}
+.dgFlex{justify-content:space-between}
+.dgControls,.dgHeading{flex-wrap:wrap}
+.dgControls button,.dgControls span,body header button{font-size:13px;min-height:36px;padding:8px 12px}
+.dgControls span{color:var(--muted)}
+.dgControls .dgOpen{color:#08795e}
+.dgHeading h1{margin:0;font-size:29px;letter-spacing:-1px}
+.dgCaption{font-size:13px;color:var(--muted);margin:6px 0 0}
+.dgCaption b{color:var(--accent)}
+.dgHome{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.dgMetrics,.dgPanels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+.dgPanels{grid-template-columns:minmax(0,1.65fr) minmax(340px,1fr)}
+.dgPanels:empty{display:none}
+.dgPanels>:only-child{grid-column:1/-1}
+.dgHome .dgCard,.dgMetrics button{margin:0;padding:var(--pad);background:white;border:1px solid var(--line);box-shadow:var(--shadow);min-width:0}
+.dgMetrics button{display:block;text-align:left;color:var(--ink)}
+.dgMetrics button span{font-size:13px;color:var(--muted);font-weight:550}
+.dgMetrics svg,.dgItem>svg{box-sizing:content-box;background:var(--tint);color:var(--accent);padding:8px;border-radius:var(--corner)}
+.dgMetrics button:nth-child(2) svg{background:#e1f7f1;color:#048567}
+.dgMetrics button:nth-child(3) svg{background:#eaf2ff;color:#376ede}
+.dgMetrics button:nth-child(4) svg,.dgItem>svg{background:#fff2de;color:#bb640e}
+.dgMetrics b{display:block;font-size:clamp(21px,1.87vw,31px);letter-spacing:-.75px;margin-top:12px;overflow-wrap:anywhere}
+.dgHome h2,.dgStudio h2{font-size:17px;letter-spacing:-.4px;margin:0}
+.dgHome .dgLink,.dgSwitch button{font-size:12px;padding:4px 7px;background:none;min-height:28px;border:none;color:var(--accent)}
+.dgSwitch{display:flex;background:#f3f4f8;border-radius:var(--corner);padding:3px}
+.dgSwitch button{color:var(--muted);padding-inline:11px}
+.dgSwitch button[aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 4px #17254f1c}
+.dgGraph{display:flex;gap:18px;margin:19px 14px 0 0;font-size:11px;color:var(--muted)}
+.dgTicks{display:flex;flex-direction:column;justify-content:space-between;align-items:end;height:178px;padding-block:4px}
+.dgPlot{position:relative;flex:1;height:204px;min-width:0;color:var(--accent)}
+.dgHome .dgPlot button,.dgHome .dgPlot button:hover{position:absolute;top:0;height:100%;width:14%;transform:translateX(-50%);background:none;border:0;padding:0;color:var(--muted);font-size:12px;font-weight:500}
+.dgPlot button i{position:absolute;width:10px;height:10px;border-radius:50%;background:white;border:2px solid var(--accent)}
+.dgPlot button[aria-pressed=true] i{background:var(--accent);box-shadow:0 0 0 5px var(--tint)}
+.dgPlot button span{position:absolute;bottom:0}
+.dgPlot button[aria-pressed=true] span{color:var(--accent);font-weight:700}
+.dgMix{display:flex;align-items:center;justify-content:center;gap:7%;min-height:219px}
+.dgRing{width:45%;max-width:174px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.dgRing>div{border-radius:50%;background:white;width:73%;height:73%;display:flex;flex-direction:column;justify-content:center;text-align:center;color:var(--muted);font-size:12px}
+.dgRing b{font-size:23px;color:var(--ink)}
+.dgMix>div+div{flex:1;min-width:0}
+.dgMix>div+div div{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);margin:12px 0}
+.dgMix i{height:9px;width:9px;border-radius:3px;flex:none}
+.dgMix>div+div b{margin-left:auto;color:var(--ink)}
+.dgTable{overflow:auto}
+.dgTable table{border-collapse:collapse;width:100%;margin-top:13px;font-size:13px;white-space:nowrap}
+.dgTable :is(th,td){text-align:left;border-bottom:1px solid var(--line);padding:12px 8px}
+.dgTable th{font-size:12px;color:var(--muted);font-weight:550;background:#f8f9fc}
+.dgTable tr>:last-child{text-align:right;font-weight:600}
+.dgItem{margin-top:15px;font-weight:550;font-size:13px}
+.dgItem b{margin-left:auto;color:#a85308;background:#fff3e3;padding:4px 8px;border-radius:5px;white-space:nowrap;font-size:12px}
+.dgStudio{color:var(--ink);width:min(400px,95vw);border:0;padding:24px;box-shadow:0 18px 75px #191e3233;border-radius:var(--corner)}
+.dgStudio::backdrop{background:#14193155}
+.dgStudio p{color:var(--muted);margin:12px 0}
+.dgStudio label{display:grid;margin:12px 0;gap:5px;font-size:13px;font-weight:550}
+.dgStudio input{width:100%;accent-color:var(--accent)}
+.dgStudio input[type=color]{padding:3px}
+.dgStudio label.dgCheck{display:flex;align-items:center;gap:8px}
+.dgStudio label.dgCheck input{width:16px;margin:0}
+body:has(.shop) .cover{background:radial-gradient(ellipse at 100% 0%,var(--accent),transparent 76%),#151830}
+body .cover small{color:white}
+body .shop article strong,body .shop .reset,body:has(.shop) header a{color:var(--accent)}
+body .shop button:not(.reset,.quantity button){background:var(--accent)}
+@media(max-width:1110px){
+ body .rail{padding:10px 12px;border:1px solid var(--line);border-radius:var(--corner)}
+ body .railTitle{padding:0}
+ body .rail .menuToggle{display:flex;width:auto;background:var(--tint);color:var(--accent)}
+ #shopLinks.expanded{display:block;width:100%}
+}
+@media(max-width:850px){
+ .dgPanels{grid-template-columns:minmax(0,1fr)}
+ .dgMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ html:root{--gap:10px;--pad:13px}
+ .dgMetrics button span{gap:5px;font-size:12px}
+ .dgMetrics svg{padding:4px;width:16px;height:16px}
+ .dgMetrics b{font-size:19px}
+ .dgHeading h1{font-size:24px}
+ .dgControls{gap:5px}
+ .dgControls button,.dgControls span{font-size:12px;padding:7px}
+ .dgGraph{gap:12px;margin-right:10px}
+ .dgCaption,.dgPlot button span{font-size:11px}
+ body main[data-view]>header{margin-bottom:10px;padding:6px 0;min-height:48px}
+ body .identity,body .crumb span,body .crumb i{display:none}
+ .dgStudio{padding:16px}
+}
+}
+
+@media screen{body main header a{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none}body main header a:hover{text-decoration:underline}body .dgHome .dgSwitch button[aria-pressed=true]{color:var(--accent)}body .dgHome .dgPlot button{min-height:0}body .rail .dgBottom .shopLink{margin:0}body .rail .dgBottom button{border:0}body .rail .menuToggle{margin:0}body .rail .railTitle{line-height:1.2}body .dgHome .dgCard{overflow:hidden}body .rail .toolSearch:focus{background:white}body .rail details[open]>summary{border:0;margin:0;padding:10px 12px}body:has(.shop) header strong{color:var(--ink)}body .dgStudio .dgFlex button{min-width:32px}body .dgStudio .dgFlex input{min-width:0}body .shop header a{color:var(--accent)} }

@@ -142,6 +142,15 @@ class Workforce {
             """,form.bonus(),form.deduction(),form.advance(),form.memo().strip(),form.paid(),
             form.paid()?actor.getName():null,form.paid()?commission:null,form.paid()?net:null,
             login,period,form.revision())==1);
+        if(form.paid() && due>0){
+            require(due<=99999999999L);
+            UUID expense=UUID.randomUUID();
+            db.update("""
+                INSERT INTO operating_expenses(id,business_day,description,amount,recorded_by)
+                VALUES(?,(now() AT TIME ZONE 'Asia/Dhaka')::date,?,?,?)
+                """,expense,"Payroll "+YearMonth.from(period)+" / "+login,due,actor.getName());
+            db.update("UPDATE staff_months SET expense_id=? WHERE login=? AND period=?",expense,login,period);
+        }
         accounts.audit(actor.getName(),login,(form.paid()?"Recorded payment ":"Updated payroll ")+period);
     }
 }

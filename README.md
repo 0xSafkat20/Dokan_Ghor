@@ -1,5 +1,48 @@
 # Dokan_Ghor 2.4 release candidate
 
+## Review and customize the interface
+
+The CRM entry page is [main.js](apps/web/src/main.js). It uses JavaScript with React JSX. The separate storefront starts in [Store.tsx](apps/web/src/Store.tsx).
+
+Open Dokan_Ghor_Studio.html from the review ZIP in a modern browser or run `npm run ui` for the local React preview. Use sample information only. The demo blocks transaction writes. The packaged JAR uses real backend routes and needs PostgreSQL.
+
+Choose **Appearance** in the sidebar or the sliders button in the header. Set the display name, storefront title, accent, page background, corner radius, spacing and dashboard sections. Save to retain preferences in this browser. Reset restores defaults, then Save confirms. These display settings do not change receipt identity, account rights, shop records or other devices. Choose a dark accent and a light background for contrast.
+
+For a new client, edit the defaults in [Studio.tsx](apps/web/src/Studio.tsx), shared styling in [studio.css](apps/web/src/studio.css), tool groups in [Navigation.tsx](apps/web/src/Navigation.tsx) and charts in [Dashboard.tsx](apps/web/src/Dashboard.tsx). The server login page is separately styled in LoginPage.java. Review desktop, phone and printing after changes.
+
+To rebuild the static demo, run `npm run web:build`, then `node apps/web/build-review.mjs review-dist` and `node apps/web/offline-review.mjs review-dist Dokan_Ghor_Studio.html`. Keep review files separate from the production web build.
+
+## Project documentation
+
+Start with the [master plan](Dokan_Ghor_PLAN.md) for completed features, system architecture, remaining work, and release criteria. The next milestone is the single-shop pilot.
+
+| Reference | Coverage |
+|---|---|
+| [Database charts and dictionary](docs/database.md) | Tables, relationships, constraints, indexes and migrations through V15 |
+| [API and permissions](docs/api-map.md) | HTTP routes, minimum access and implementation files |
+| [Previous plan](docs/archive/plan-v2.4.md) | Historical scope before the master plan |
+
+Open the Markdown files in a Mermaid-compatible viewer to see the diagrams. After a schema change, run `node tests/database/document-schema.mjs` with the database test dependencies installed and review the generated changes.
+
+## Clothing inventory and payroll (V15)
+
+Use a separate SKU for each size and colour combination. In **Receive stock**, enter a unit cost and either a retail price or a fixed profit per piece. Fixed profit is optional on each receipt. On restocking it can reprice the entire SKU using the incoming cost. Confirm the price and replace old labels. Prior sales and website quotes keep their recorded prices.
+
+Under **Edit prices**, select a product and expand **Size, colour and product photo**. Save a JPG, PNG or WebP up to 5 MB. Publishing the SKU also publishes its photo. The earlier Datatools backend is preserved under docs/archive and excluded from builds.
+
+New payroll payments post the positive balance after advances and deductions to expenses on the Dhaka payment date. They do not affect the cash drawer. Record advances separately when paid. Do not enter the final balance again. Historical payments are not backfilled. Linked expenses cannot be voided independently.
+
+## Website orders and inventory (V14)
+
+Back up PostgreSQL before starting the updated server. Build the React client before packaging the API so the JAR includes the new order screen.
+
+1. A request records the listed price without holding stock. Claiming the order reserves specific pieces. Use the reserved unit numbers shown in Online orders when packing.
+2. The counter, storefront and supplier returns exclude reserved pieces. Inventory valuation still includes them while they belong to the shop.
+3. On delivery, enter the physical unit numbers and the delivery fee in BDT. Verify the combined cash amount before recording payment. Later catalog price changes do not alter the requested price.
+4. Cancellation or owner release frees the stock. Reservations have no automatic timeout. Review outstanding orders each day.
+
+During upgrade, existing confirmed orders receive stock in placement order where possible. If a confirmed order shows no units, check physical stock and ask the owner to release it before claiming again.
+
 Open **Attendance & pay** from the dashboard or Account menu. The upgrade adds migration V13 on startup. Back up PostgreSQL before upgrading a working shop. Use one application instance per shop. Keep the existing database and credentials. The ZIP includes the compiled app and sources, with no shop data.
 
 ## Owner workflow
@@ -7,7 +50,7 @@ Open **Attendance & pay** from the dashboard or Account menu. The upgrade adds m
 1. Create employee logins in Team. Under Reports > Employees open each employee, enter emergency contact and optional Dhaka shift start, and save. Set monthly salary, target and commission for each month separately.
 2. Review the calendar, attendance CSV and leave queue. Approval marks every requested calendar day as leave. Dates already recorded cannot be overwritten by an approval. Pending requests appear across months. Decline conflicting requests and have staff resubmit valid dates.
 3. Review the monthly pay calculation. Net pay equals base salary plus commission and bonus less advance and deduction. Commission applies to positive net merchandise sales after returns, excluding delivery fees. Record the total advance already paid for that month. Advances do not roll forward. Attendance never deducts money automatically.
-4. Once the month has ended in Dhaka, record a completed payment. This freezes amounts and monthly terms. It does not send money, calculate taxes or create accounting entries. Review carefully before confirming.
+4. Once the month has ended in Dhaka, record a completed payment. This freezes amounts and monthly terms. It does not send money or calculate taxes. Review carefully before confirming.
 
 ## Employee workflow
 

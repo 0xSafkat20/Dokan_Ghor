@@ -43,7 +43,7 @@ public class DokanGhor {
         };
         return http.addFilterBefore(validateSession,AuthorizationFilter.class)
             .authorizeHttpRequests(a -> a
-            .requestMatchers("/store.html","/assets/**","/api/v1/store","/app.webmanifest","/shop.svg","/sw.js").permitAll()
+            .requestMatchers("/store.html","/assets/**","/api/v1/store","/api/v1/store/photo/*","/app.webmanifest","/shop.svg","/sw.js").permitAll()
             .requestMatchers("/api/v1/customers/*/sales").hasRole("ADMIN")
             .requestMatchers("/api/v1/analytics","/api/v1/analytics/**","/api/v1/returns","/api/v1/returns/**","/api/v1/team","/api/v1/team/**").hasRole("ADMIN")
             .requestMatchers("/api/v1/orders","/api/v1/orders/**").hasAnyRole("ADMIN","ORDER_HANDLER")

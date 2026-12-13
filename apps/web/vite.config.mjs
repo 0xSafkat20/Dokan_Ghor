@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite'
 export default defineConfig({
+  build:{rollupOptions:{input:["index.html","store.html"]}},
   server:{
     host:'127.0.0.1',
     port:5174,

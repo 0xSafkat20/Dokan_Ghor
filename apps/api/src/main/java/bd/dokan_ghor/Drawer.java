@@ -43,7 +43,7 @@ class Drawer {
         var row=db.queryForList("SELECT opening FROM drawer_days WHERE day=? AND closed_at IS NULL FOR UPDATE",action.day());
         if(row.isEmpty())throw new ResponseStatusException(HttpStatus.CONFLICT);
         long net=db.queryForObject("""
-            SELECT coalesce((SELECT sum(total) FROM cash_sales WHERE (sold_at AT TIME ZONE 'Asia/Dhaka')::date=?),0)
+            SELECT coalesce((SELECT sum(total+delivery) FROM cash_sales WHERE (sold_at AT TIME ZONE 'Asia/Dhaka')::date=?),0)
              - coalesce((SELECT sum(price) FROM sale_items WHERE (returned_at AT TIME ZONE 'Asia/Dhaka')::date=?),0)
             """,Long.class,action.day(),action.day());
         db.update("UPDATE drawer_days SET closed_at=now(),closed_by=?,counted=?,net=? WHERE day=?",

@@ -1,0 +1,125 @@
+// Run only against a disposable local database on a dedicated integration port.
+import assert from "node:assert/strict"
+import {csv} from "../apps/web/src/reports.ts"
+import {randomUUID} from "node:crypto"
+const origin="http://127.0.0.1:5194"
+const password=process.env.DG_CHECK_PASSWORD
+assert.ok(password,"Provide DG_CHECK_PASSWORD for a disposable integration database")
+async function login(username,password){
+ let cookie="",csrf=""
+ async function send(path,method="GET",body,status=200){
+  const headers={cookie}
+  if(csrf)headers["X-CSRF-TOKEN"]=csrf
+  if(body&&!(body instanceof URLSearchParams)){
+   headers["Content-Type"]="application/json"
+   body=JSON.stringify(body)
+  }
+  const r=await fetch(origin+path,{method,body,headers,redirect:"manual"})
+  cookie=r.headers.getSetCookie().find(s=>s.startsWith("JSESSIONID="))?.split(";")[0]||cookie
+  assert.equal(r.status,status,method+" "+path+" returned "+r.status)
+  const text=await r.text()
+  return text&&r.headers.get("content-type")?.includes("application/json")?JSON.parse(text):text
+ }
+ const page=await send("/login")
+ const _csrf=page.match(/name="_csrf" value="([^"]+)"/)[1]
+ await send("/login","POST",new URLSearchParams({username,password,_csrf}),302)
+ assert.match(await send("/"),/id="root"/)
+ const api=(path,...args)=>send("/api/v1/"+path,...args)
+ const session=await api("session")
+ assert.equal(session.user,username)
+ csrf=session.csrf
+ return api
+}
+const owner=await login("admin",password)
+const {day}=await owner("dashboard"),month=day.slice(0,7)
+const report=k=>"team/reports/"+k+"?month="+month
+if(process.env.DG_VERIFY_RESTART){
+ const existing=await owner(report("sales"))
+ assert.ok(existing.some(s=>s.cashier.startsWith("seller_")&&s.notes==="Local test"&&s.net===85000))
+ console.log("Previous checkout survived app restart")
+}
+const tag=randomUUID().slice(0,8),seller="seller_"+tag,sku="BAG-"+tag.toUpperCase(),pass=randomUUID()
+await owner("team","POST",{login:seller,password:pass,sell:true,orders:true,print:false})
+const staff=await login(seller,pass)
+for(const path of ["team",report("employees"),report("customers"),"receipts/suppliers","returns/today"])
+ await staff(path,"GET",undefined,403)
+await owner("team/"+seller+"/profile","PUT",{name:"Test Seller",address:"Dhaka",email:"",phone:"01700000000",designation:"Sales",emergency:"Test contact",shift_start:"00:00",revision:0})
+await owner("team/"+seller+"/terms","PUT",{period:month+"-01",salary:1500000,target:500000,rate:500,revision:0})
+await owner("team/"+seller+"/attendance","PUT",{day,status:"Present"})
+await owner("receipts","POST",{id:randomUUID(),sku,name:"Test bag",category:"Bags",cost:50000,price:85000,reorder:1,qty:2,supplier:"Test supplier",invoice:tag,received:day,notes:""},201)
+const buyer=await staff("customers","POST",{name:"Customer "+tag,phone:"01700000001",address:"Dhaka",email:""})
+const [unit]=await staff("units?sku="+sku)
+if(!(await owner("dashboard")).drawer)await owner("returns/open","POST",{day,cash:0})
+const order={id:randomUUID(),customerId:buyer.id,tendered:100000,source:"Facebook",delivery:5000,notes:"Local test",items:[{token:unit.token,revision:unit.revision}]}
+const receipt=await staff("sales","POST",order)
+assert.equal(receipt.change_due,10000)
+assert.equal(receipt.cashier,seller)
+assert.equal((await staff("sales","POST",order)).number,receipt.number)
+assert.equal((await staff("stock")).find(p=>p.sku===sku).qty,1)
+assert.equal((await staff("dashboard")).month_net,85000)
+assert.equal((await owner("customers/"+buyer.id+"/sales"))[0].total,85000)
+for(const [kind,field,match] of [["employees","login",seller],["customers","id",buyer.id],["sales","cashier",seller]]){
+ const rows=(await owner(report(kind))).filter(r=>r[field]===match)
+ assert.equal(rows.length,1)
+ assert.equal(rows[0].net,85000)
+ if(kind==="employees"){
+  assert.equal(rows[0].commission,4250)
+  assert.match(rows[0].attendance,/Present/)
+ }
+ const file=csv(kind,rows,month)
+ assert.ok(file.includes(match)&&file.includes("850.00")&&!file.includes("NaN"))
+}
+for(const path of ["returns/today","analytics?start="+day+"&end="+day,"receipts/purchases","receipts/suppliers","prices/"+sku,"orders","team/events"])await owner(path)
+const [remaining]=await staff("units?sku="+sku)
+assert.equal((await staff("units?code="+remaining.code))[0].token,remaining.token)
+await owner("prices/"+sku,"PATCH",{revision:0,price:90000,reason:"Test price"})
+await owner("print-jobs/"+sku,"POST",{revision:1,tokens:[remaining.token],reason:"Test print"})
+await owner("team/listing/"+sku+"?publish=true","POST")
+const catalog=await fetch(origin+"/api/v1/store")
+const {products,csrf}=await catalog.json()
+assert.equal(products.find(p=>p.sku===sku).price,90000)
+const id=randomUUID()
+const request=await fetch(origin+"/api/v1/store",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":csrf,cookie:catalog.headers.getSetCookie()[0].split(";")[0]},body:JSON.stringify({id,buyer:"Store buyer",phone:"01700000002",address:"Dhaka",lines:[{sku,qty:1,price:90000}]})})
+assert.equal(request.status,200)
+await staff("orders/"+id,"POST",{action:"CONFIRMED"})
+assert.equal((await staff("orders/"+id,"POST",{action:"PAID",codes:[remaining.code]})).cashier,seller)
+assert.equal((await staff("dashboard")).month_net,175000)
+const workforce="workforce?period="+month+"-01"
+const tomorrow=new Date(Date.parse(day)+86400000).toISOString().slice(0,10)
+const following=new Date(Date.parse(day)+172800000).toISOString().slice(0,10)
+const viewer=await staff(workforce)
+assert.deepEqual(viewer.pay.map(p=>p.login),[seller])
+assert.equal(viewer.pay[0].commission,8750)
+assert.equal((await staff("dashboard")).profile[0].commission_bp,500)
+assert.ok(viewer.pay[0].shift_start.startsWith("00:00"))
+await staff("workforce/clock/in","POST",{})
+await staff("workforce/clock/in","POST",{},409)
+await staff("workforce/clock/out","POST",{})
+assert.ok((await staff(workforce)).days[0].clock_out)
+const leave={starts:tomorrow,ends:following,reason:"Test leave"}
+await staff("workforce/leave","POST",leave)
+await staff("workforce/leave","POST",leave,409)
+assert.ok((await owner("dashboard")).leave_pending>0)
+const ticket=(await staff(workforce)).leave[0]
+const decision="team/leave/"+ticket.id+"?approve=true"
+await staff(decision,"POST",{},403)
+await owner(decision,"POST",{})
+await owner(decision,"POST",{},409)
+const approved=await staff("workforce?period="+tomorrow.slice(0,7)+"-01")
+assert.equal(approved.days.find(d=>d.day===tomorrow).status,"Leave")
+const last=new Date(Date.parse(month+"-01")-86400000).toISOString().slice(0,7)+"-01"
+const terms={period:last,salary:100000,rate:0,target:0,revision:0}
+await owner("team/"+seller+"/terms","PUT",terms)
+const pay="team/payroll/"+seller
+const entries={period:last,bonus:5000,deduction:1000,advance:12000,memo:"Test",revision:1,expected:92000,paid:false}
+await staff(pay,"PUT",entries,403)
+await owner(pay,"PUT",entries)
+await owner(pay,"PUT",entries,409)
+await owner(pay,"PUT",{...entries,paid:true,revision:2})
+await owner(pay,"PUT",{...entries,revision:3},409)
+await owner("team/"+seller+"/terms","PUT",{...terms,revision:3},409)
+assert.ok((await staff("workforce?period="+last)).pay[0].paid_at)
+console.log("Verified personal payroll, check-in/out, leave decisions, payment and stale-write protection")
+await owner("team/"+seller,"PATCH",{version:0,active:false,print:false,sell:false,orders:false})
+await staff("session","GET",undefined,401)
+console.log("Verified login, staff permissions, inventory, checkout, totals, three CSV exports and session revocation")

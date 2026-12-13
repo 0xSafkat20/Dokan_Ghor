@@ -1,14 +1,19 @@
 {
   "name": "dokan_ghor",
-  "version": "1.0.0-rc.1",
+  "version": "2.4.0-rc.1",
   "private": true,
   "scripts": {
+    "resume": "powershell.exe -NoProfile -File scripts/resume-local.ps1",
+    "local": "node scripts/local.mjs",
+    "local:build": "npm run web:build && mvn -f apps/api/pom.xml -DskipTests package",
+    "test:live": "node tests/live.mjs",
+    "ui": "node apps/web/preview.mjs",
     "dev": "node scripts/preview.mjs",
     "start": "node scripts/preview.mjs",
     "web:install": "npm --prefix apps/web install",
     "web:dev": "npm --prefix apps/web run dev",
     "web:build": "npm --prefix apps/web run build",
-    "test": "node --test tests/money.test.mjs tests/pricing.test.mjs tests/accounts.test.mjs tests/preview.test.mjs tests/cart.test.mjs tests/phone.test.mjs tests/analytics.test.mjs tests/release.test.mjs tests/purchases.test.mjs",
+    "test": "node --test tests/money.test.mjs tests/pricing.test.mjs tests/accounts.test.mjs tests/preview.test.mjs tests/cart.test.mjs tests/phone.test.mjs tests/analytics.test.mjs tests/release.test.mjs tests/reports.test.mjs tests/purchases.test.mjs",
     "preview:file": "npm run build && powershell.exe -NoProfile -Command \"Start-Process -FilePath './Dokan_Ghor-Preview.html'\"",
     "build": "node scripts/build-preview.mjs"
   }

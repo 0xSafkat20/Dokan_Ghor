@@ -10,23 +10,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.server.ResponseStatusException;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 // Separate database because the worker transactions commit independently.
-@Testcontainers
 @SpringBootTest(properties="ADMIN_PASSWORD=integration-admin")
 class CheckoutConcurrencyTest {
-    @Container
-    static PostgreSQLContainer<?> pg = new PostgreSQLContainer<>("postgres:17-alpine");
-
     @DynamicPropertySource
     static void config(DynamicPropertyRegistry r) {
-        r.add("spring.datasource.url",pg::getJdbcUrl);
-        r.add("spring.datasource.username",pg::getUsername);
-        r.add("spring.datasource.password",pg::getPassword);
+        TestDatabase.configure(r);
     }
 
     @Autowired Receiving receiving;

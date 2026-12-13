@@ -29,7 +29,7 @@ export function Customers({csrf,admin,choose}:Props){
     const name=String(new FormData(form).get("name")).trim()
     void run(async()=>{
       if(!name)throw Error("Enter a customer name.")
-      const buyer=await request("",{name,phone:mobile(phone)})
+      const buyer=await request("",{name,phone:mobile(phone),address:new FormData(form).get("address"),email:new FormData(form).get("email")})
       setMatches([buyer,...(matches??[])]);form.reset()
     })
   }
@@ -55,6 +55,8 @@ export function Customers({csrf,admin,choose}:Props){
       <h2>{matches.length?"Add another person sharing this number":"New customer"}</h2>
       <form className="entry" onSubmit={create}>
         <label>Customer name<input name="name" required maxLength={100} autoComplete="off"/></label>
+        <label>Address<input name="address" maxLength={300}/></label>
+        <label>Email<input name="email" type="email" maxLength={160}/></label>
         <button disabled={loading}>Save customer</button>
       </form>
     </>}

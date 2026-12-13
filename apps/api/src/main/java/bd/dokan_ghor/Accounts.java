@@ -20,15 +20,15 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 record NewStaff(@NotBlank @Pattern(regexp="[a-z][a-z0-9_-]{2,31}") String login,
-                @NotBlank String password, boolean print) {}
-record Access(@NotNull @PositiveOrZero Long version, @NotNull Boolean active, @NotNull Boolean print) {}
+                @NotBlank String password, boolean print, Boolean sell, Boolean orders) {}
+record Access(@NotNull @PositiveOrZero Long version, @NotNull Boolean active, @NotNull Boolean print, Boolean sell, Boolean orders) {}
 record PasswordChange(@NotBlank String current, @NotBlank String replacement) {}
 
 class ShopUser extends User {
     final long version;
-    ShopUser(String login, String hash, String role, boolean active, boolean print, long version) {
+    ShopUser(String login, String hash, String role, boolean active, boolean print, boolean sell, boolean orders, long version) {
         super(login,hash,active,true,true,true,AuthorityUtils.commaSeparatedStringToAuthorityList(
-            "ROLE_"+role+(print?",PRINT":"")));
+            "ROLE_"+role+(print?",PRINT":"")+(sell?",SELL":"")+(sell&&orders?",ROLE_ORDER_HANDLER":"")));
         this.version=version;
     }
 }
@@ -63,7 +63,7 @@ class Accounts implements UserDetailsService {
     public UserDetails loadUserByUsername(String name) {
         return db.query("SELECT * FROM shop_users WHERE login=?", (r,n) ->
             new ShopUser(r.getString("login"),r.getString("password_hash"),r.getString("role"),
-                r.getBoolean("active"),r.getBoolean("can_print"),r.getLong("version")),name)
+                r.getBoolean("active"),r.getBoolean("can_print"),r.getBoolean("can_sell"),r.getBoolean("can_orders"),r.getLong("version")),name)
             .stream().findFirst().orElseThrow(()->new UsernameNotFoundException("Unknown account"));
     }
 
@@ -87,7 +87,7 @@ class AccountApi {
 
     @GetMapping("/team")
     List<Map<String,Object>> team() {
-        return db.queryForList("SELECT login,active,can_print,version FROM shop_users WHERE role='STAFF' ORDER BY login");
+        return db.queryForList("SELECT login,active,can_print,can_sell,can_orders,version FROM shop_users WHERE role='STAFF' ORDER BY login");
     }
 
     @GetMapping("/team/events")
@@ -99,10 +99,11 @@ class AccountApi {
     @Transactional
     public Map<String,String> create(@Valid @RequestBody NewStaff data, Principal actor) {
         if (data.login().equals("staff") || db.update("""
-            INSERT INTO shop_users(login,password_hash,role,can_print)
-            VALUES(?,?,'STAFF',?) ON CONFLICT DO NOTHING
-            """,data.login(),accounts.hash(data.password()),data.print())!=1)
+            INSERT INTO shop_users(login,password_hash,role,can_print,can_sell,can_orders)
+            VALUES(?,?,'STAFF',?,?,?) ON CONFLICT DO NOTHING
+            """,data.login(),accounts.hash(data.password()),data.print(),!Boolean.FALSE.equals(data.sell()),!Boolean.FALSE.equals(data.orders()))!=1)
             throw new ResponseStatusException(HttpStatus.CONFLICT);
+        db.update("INSERT INTO employees(login,full_name) VALUES(?,?)",data.login(),data.login());
         accounts.audit(actor.getName(),data.login(),data.print()?"Created with printing":"Created without printing");
         return Map.of("login",data.login());
     }
@@ -111,12 +112,12 @@ class AccountApi {
     @Transactional
     public Map<String,String> access(@PathVariable String login,@Valid @RequestBody Access data,Principal actor) {
         int changed=db.update("""
-            UPDATE shop_users SET active=?,can_print=?,version=version+1
+            UPDATE shop_users SET active=?,can_print=?,can_sell=coalesce(?,can_sell),can_orders=coalesce(?,can_orders),version=version+1
             WHERE login=? AND role='STAFF' AND version=?
-            """,data.active(),data.print(),login,data.version());
+            """,data.active(),data.print(),data.sell(),data.orders(),login,data.version());
         if(changed!=1)throw new ResponseStatusException(HttpStatus.CONFLICT);
         accounts.audit(actor.getName(),login,(data.active()?"Enabled":"Disabled")+
-            (data.print()?", printing allowed":", printing blocked")+", sessions revoked");
+            (data.print()?", printing allowed":", printing blocked")+", sales="+data.sell()+", orders="+data.orders()+", sessions revoked");
         return Map.of("login",login);
     }
 

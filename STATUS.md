@@ -1,3 +1,27 @@
+# 2.4.0-rc.1 - 13 December 2026
+
+Attendance, employee leave, payroll adjustments and recorded payments added. 42 Node and embedded database tests and 9 Java tests passed. HTTP tests verified role restrictions, check-in/out, leave approval, payroll adjustments and payment locks. No external payments or public deployment.
+
+# 2.3.0-rc.1 - 13 December 2026
+
+Spring session configuration fixed. Nine Spring tests passed with PostgreSQL 16, alongside 42 Node and embedded database tests. HTTP checks verified login, permission revocation, seller and customer records, stock, labels, pricing, cash and website sales, exports and restart persistence. Separate empty local shop verified. Hardware and production hosting remain unverified.
+
+# UI review - 13 December 2026
+
+The React workspace has 17 views, a separate public store and a server-rendered login. Tested navigation at 390 px, desktop dashboard layout, category filtering, sorting and adding a product. The preview uses sample data. Authentication, write operations, printer and camera workflows still need full-stack and device verification.
+
+# 2.2 pilot - 13 December 2026
+
+React build passed. 37 core tests, 4 preview tests and one embedded PostgreSQL test passed, including V12 migration and report queries. Java and Spring integration checks remain pending. No deployment.
+
+# 2.1 core · 13 December 2026
+
+Dashboard, staff restrictions, order handover and storefront link added. V1–V11 applied to embedded PostgreSQL with synthetic records. Owner and seller SQL totals, Dhaka boundaries and refunds passed. Spring authentication tests added but not run. Full React build, 36 Node tests and 4 React demo tests passed. No live deployment.
+
+# Commerce pilot · 12 December 2026
+
+Plan 2.0 supersedes the historical retail plan. V10 adds staff profiles, explicit publishing, web orders and processing history. React storefront and staff builds passed. 36 root tests and 4 React demo tests passed. The new Spring integration test has not run. Java, Maven and the Docker engine remain unavailable. No production deployment. See the current plan for assumptions and acceptance criteria.
+
 # 1.0.0-rc.1 - 12 December 2026
 
 V8 supplier profiles, payments, returns, outstanding balances and expense reversals. V9 daily drawer locks and exchange links. Added report exports, web installation assets, optional HTTPS and daily dump configuration, and an isolated restore check. See README for acceptance steps. The daily drawer must be opened before sales and refunds.

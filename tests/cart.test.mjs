@@ -12,3 +12,9 @@ test("block duplicate scans and sold items",()=>{
   assert.throws(()=>addUnit([],{...bag,status:"SOLD"}))
   assert.equal(payment([],0).valid,false)
 })
+
+test("delivery is collected once and cannot make an empty sale valid",()=>{
+ assert.deepEqual(payment([bag],100000,8000),{total:93000,change:7000,valid:true})
+ assert.equal(payment([bag],85000,8000).valid,false)
+ assert.equal(payment([],8000,8000).valid,false)
+})

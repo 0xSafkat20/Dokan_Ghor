@@ -1,3 +1,58 @@
+# Dokan_Ghor 2.4 release candidate
+
+Open **Attendance & pay** from the dashboard or Account menu. The upgrade adds migration V13 on startup. Back up PostgreSQL before upgrading a working shop. Use one application instance per shop. Keep the existing database and credentials. The ZIP includes the compiled app and sources, with no shop data.
+
+## Owner workflow
+
+1. Create employee logins in Team. Under Reports > Employees open each employee, enter emergency contact and optional Dhaka shift start, and save. Set monthly salary, target and commission for each month separately.
+2. Review the calendar, attendance CSV and leave queue. Approval marks every requested calendar day as leave. Dates already recorded cannot be overwritten by an approval. Pending requests appear across months. Decline conflicting requests and have staff resubmit valid dates.
+3. Review the monthly pay calculation. Net pay equals base salary plus commission and bonus less advance and deduction. Commission applies to positive net merchandise sales after returns, excluding delivery fees. Record the total advance already paid for that month. Advances do not roll forward. Attendance never deducts money automatically.
+4. Once the month has ended in Dhaka, record a completed payment. This freezes amounts and monthly terms. It does not send money, calculate taxes or create accounting entries. Review carefully before confirming.
+
+## Employee workflow
+
+Check in once per day and check out from the same page. The shift start minute is inclusive. With no schedule, check-ins are not marked late. Employees can request leave, view their own history and download saved salary statements as text files. Current month amounts are estimates.
+
+## Local setup
+
+The real app runs at http://127.0.0.1:5193/login on the original Windows PC. Use npm run resume from this folder on that PC after reboot. Sign in as admin and change the initial password using Password. Team creates seller logins. Reports > Employees stores staff details. Receive stock, open the cash drawer under Returns & drawer, and sign in as a seller to record the first sale. The public storefront is /store.html. The UI preview on 5192 remains separate.
+
+## Fresh installation
+
+Use Java 21, Node 22.18+ and PostgreSQL. Create an empty database owned by a dedicated account. Set SPRING_DATASOURCE_URL to a JDBC PostgreSQL URL, SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD to that account and ADMIN_PASSWORD to a new secret of 12 to 72 UTF-8 bytes with at least 12 characters. Set these in your local process environment. The initial admin password only applies to an empty user table. Remove it from the environment after setup.
+
+The distribution ZIP includes apps/api/target/dokan_ghor.jar with the React build. Run npm run local. To rebuild from source, install Maven 3.9, run npm ci --prefix apps/web and npm run local:build. The app binds to loopback. Use the production deployment guide and verify backups before entering real customer records. Keep local credentials and database files out of source control.
+
+## Integration checks
+
+Run mvn -f apps/api/pom.xml test with Docker or supply DG_TEST_PORT and DG_TEST_PASSWORD for a disposable loopback PostgreSQL cluster with user postgres and database postgres. Each context uses a fresh schema. Discard the test cluster after testing. For HTTP checks, launch a separate instance on port 5194 against a separate empty database. Set DG_CHECK_PASSWORD to that test admin password and run npm run test:live. This writes synthetic sales. Restart the test instance, set DG_VERIFY_RESTART=1 and repeat to verify persistence.
+
+# Dokan_Ghor UI review
+
+Run `npm ci --prefix apps/web` once, then `npm run ui` and open http://127.0.0.1:5192/. The preview uses sample records and blocks saving. Open All tools on smaller screens. Search for any page, inspect the seven-day sales chart or use the Store link to filter products and edit a bag. Sample unit codes run from 1001 to 1006. Avoid entering real personal data in this preview.
+
+For real transactions and authentication use the full stack below. The separate npm run dev command still launches the standalone cash demo.
+
+# Dokan_Ghor 2.2 pilot
+
+Run the full application on a backup copy first. Startup applies migrations through V12. In owner reports select an employee and month to enter attendance, salary, commission rate and target. Employee exports include compensation and personal details. Restrict access to those files. Customer and sales reports support custom dates up to 366 days.
+
+Use the full stack below for the new dashboards. The standalone npm previews still use sample data and do not run the authenticated dashboards. On a restored copy, apply V12 via normal startup. Log in as owner, open Team and create two test sellers. Verify personal totals, revoke one user's checkout access, and check that the old session expires. Use Orders → Release assignment before handing a claimed order to another seller.
+
+For an isolated migration and reporting test without Docker, run npm ci --prefix tests/database followed by npm test --prefix tests/database. It uses a disposable embedded database. Still run the Spring integration suite on a Java 21 host with Docker before deployment.
+
+# Dokan_Ghor commerce pilot
+
+Read Dokan_Ghor_PLAN.md for the owner workflow and acceptance checklist. New work is in apps/api and apps/web. The root npm demo and react-preview remain separate sample applications. Neither stores business records.
+
+On a test machine with Docker Desktop (Linux containers), run ./start.ps1 in PowerShell from this directory. For a fresh installation use the generated .env credentials privately. For an existing installation preserve the database volume and credentials and restore a backup to an isolated environment first. V10 changes the database. Keep this pilot local until the checks below pass.
+
+- Staff sign in at http://localhost:8080/login. The owner creates accounts in Team, completes profiles in Reports → Employees and approves products in Inventory → Publish.
+- Customers open http://localhost:8080/store.html. Use a separate private browser window for guest testing.
+- Staff use Orders to claim requests. An admin opens the drawer before cash collection. Enter the exact physical unit numbers and confirm payment once. Verify the receipt and the Reports → Sales entry.
+- Use Reports to select a Dhaka calendar month and download employees, customers or sales. The profiles show today's contact information. Keep exported files private.
+- Build separately with npm ci --prefix apps/web and npm run web:build. Run npm test and mvn -f apps/api/pom.xml verify with Java 21 and Docker. The React development server uses port 5174 and proxies the API to 8080.
+
 # Dokan_Ghor 1.0.0-rc.1
 
 This is a release candidate for synthetic trials. The HTML demo is independent and does not include the new admin workflows. These steps supersede the historical trial notes below.

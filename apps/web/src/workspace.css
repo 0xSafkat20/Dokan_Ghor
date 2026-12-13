@@ -100,3 +100,7 @@
   #shopLinks.expanded{grid-template-columns:1fr}
   .metrics article{font-size:11px}
 }
+
+.stockRow .actions{flex-wrap:wrap;max-width:340px}
+@media(max-width:1180px){.stockRow .actions{max-width:180px}}
+@media(max-width:680px){.stockRow .actions{max-width:none}}

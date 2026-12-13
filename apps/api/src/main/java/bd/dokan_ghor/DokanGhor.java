@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.*;
 @SpringBootApplication
 @RestController
 public class DokanGhor {
+    private final Environment env;
+    public DokanGhor(Environment env){this.env=env;}
+
     public static void main(String[] args) { SpringApplication.run(DokanGhor.class, args); }
 
     @Bean
@@ -40,9 +43,11 @@ public class DokanGhor {
         };
         return http.addFilterBefore(validateSession,AuthorizationFilter.class)
             .authorizeHttpRequests(a -> a
-            .requestMatchers("/app.webmanifest","/shop.svg","/sw.js").permitAll()
+            .requestMatchers("/store.html","/assets/**","/api/v1/store","/app.webmanifest","/shop.svg","/sw.js").permitAll()
             .requestMatchers("/api/v1/customers/*/sales").hasRole("ADMIN")
             .requestMatchers("/api/v1/analytics","/api/v1/analytics/**","/api/v1/returns","/api/v1/returns/**","/api/v1/team","/api/v1/team/**").hasRole("ADMIN")
+            .requestMatchers("/api/v1/orders","/api/v1/orders/**").hasAnyRole("ADMIN","ORDER_HANDLER")
+            .requestMatchers(org.springframework.http.HttpMethod.POST,"/api/v1/sales","/api/v1/customers","/api/v1/customers/**").hasAnyAuthority("ROLE_ADMIN","SELL")
             .requestMatchers("/api/v1/print-jobs/**").hasAuthority("PRINT")
             .requestMatchers("/api/v1/receipts/**","/api/v1/prices/**").hasRole("ADMIN")
             .anyRequest().authenticated())
@@ -54,9 +59,12 @@ public class DokanGhor {
     }
 
     @GetMapping("/api/v1/session")
-    Map<String,Object> session(HttpServletRequest request, java.security.Principal user, CsrfToken csrf, Environment env) {
+    Map<String,Object> session(HttpServletRequest request, java.security.Principal user, CsrfToken csrf) {
         return Map.of("user",user.getName(),"csrf",csrf.getToken(),
             "admin",request.isUserInRole("ADMIN"),
+            "sell",request.isUserInRole("ADMIN") || SecurityContextHolder.getContext().getAuthentication()
+                .getAuthorities().stream().anyMatch(a->a.getAuthority().equals("SELL")),
+            "orders",request.isUserInRole("ADMIN") || request.isUserInRole("ORDER_HANDLER"),
             "print",SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
                 .anyMatch(a->a.getAuthority().equals("PRINT")),
             "shop",env.getProperty("SHOP_NAME","Dokan_Ghor").replaceFirst("(?i)^(datatools|dokan_ghor|dokan ghor)$","Dokan_Ghor"));

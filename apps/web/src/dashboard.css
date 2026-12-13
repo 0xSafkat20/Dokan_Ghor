@@ -1,0 +1,14 @@
+.homeTitle,.homeBanner,.homeActions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;margin-bottom:20px}
+.homeTitle h1,.homeBanner h2,.homeNumbers article{margin:0}
+.homeTitle small{font-weight:700;letter-spacing:1.5px;color:var(--accent)}
+.homeBanner{background:linear-gradient(112deg,#103539,#086555);border-radius:20px;color:white;padding:clamp(18px,3vw,36px)}
+.homeBanner small,.homeBanner span{color:#c5f4de}
+.homeBanner strong{display:block;font-size:clamp(26px,4vw,46px);letter-spacing:-1px;overflow-wrap:anywhere}
+.homeBanner button{display:block;margin-top:10px;color:#114842;background:#b6fbe3;border:0}
+.homeNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:8px}
+.homeNumbers article{min-width:0;color:var(--muted)}
+.homeNumbers b{font-size:clamp(18px,2vw,25px)}
+.homeActions{justify-content:flex-start;gap:8px}
+.homeActions a{padding:10px;color:var(--accent);font-weight:600}
+.home p{margin-block:12px}
+@media(max-width:650px){.homeNumbers{grid-template-columns:1fr}.homeNumbers article{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.homeNumbers b{margin:0}.homeBanner>div{min-width:0}.homeActions button{flex:1 1 140px}}

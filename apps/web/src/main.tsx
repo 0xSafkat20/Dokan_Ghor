@@ -1,7 +1,11 @@
-import {Navigation,Icon} from "./Navigation"
+import {Workforce} from "./Workforce"
+import {Dashboard} from "./Dashboard"
+import {Reports} from "./OwnerReports"
+import {OnlineOrders} from "./OnlineOrders"
+import {Navigation,Icon,labels as pageLabels} from "./Navigation"
 import {Suppliers} from "./Suppliers"
 import {Purchases} from "./PurchaseHistory"
-import {Analytics} from "./Analytics"
+import {Analytics} from "./AnalyticsPanel"
 import {Returns} from "./Returns"
 import {Customers,type Buyer} from "./Customers"
 import {addUnit,payment} from "./cart"
@@ -14,13 +18,14 @@ import {money,poisha,today} from "./money"
 import {changePayload,tagState} from "./pricing"
 import "./style.css"
 import "./workspace.css"
+import "./theme.css"
 
-type Summary={number:number,total:number,tendered:number,change_due:number,sold_at:string}
+type Summary={delivery:number,source:string,number:number,total:number,tendered:number,change_due:number,sold_at:string}
 type Sale=Summary&{customer_name:string|null,cashier:string,items:{name:string,price:number,code:number}[]}
 type PriceLog={revision:number,old_price:number,new_price:number,changed_at:string,actor:string,reason:string}
-type Product={revision:number,sku:string,name:string,category:string,price:number,qty:number,reorder:number}
+type Product={published:boolean,revision:number,sku:string,name:string,category:string,price:number,qty:number,reorder:number}
 type Unit=Pick<Product,"sku"|"name"|"category"|"price">&{revision:number,last_print_revision:number|null,code:number,token:string,status:string,receipt:string,received:string}
-type Session={admin:boolean,print:boolean,user:string,csrf:string,shop:string}
+type Session={sell:boolean,orders:boolean,admin:boolean,print:boolean,user:string,csrf:string,shop:string}
 type Batch={invoice:string,supplier:string,cost:number,qty:number,notes:string,received:string,id:string}
 
 async function api<T>(path:string,options?:RequestInit):Promise<T>{
@@ -68,7 +73,7 @@ function Camera({read}:{read:(code:string)=>void}){
 function App(){
   const [session,setSession]=useState<Session>()
   const [stock,setStock]=useState<Product[]>([])
-  const [mode,setMode]=useState("Inventory")
+  const [mode,setMode]=useState("Dashboard")
   const [message,msg]=useState("")
   const [search,find]=useState("")
   const [category,filter]=useState("")
@@ -91,7 +96,9 @@ function App(){
   const [buyer,setBuyer]=useState<Buyer>()
   const [pending,setPending]=useState<string>()
   const paid=/^\d{1,9}(\.\d{1,2})?$/.test(cash)?poisha(cash):0
-  const bill=payment(cart,paid)
+  const [source,channel]=useState("Shop"),[fee,setFee]=useState(""),[notes,note]=useState("")
+  const delivery=fee===""?0:/^\d{1,9}(\.\d{1,2})?$/.test(fee)?poisha(fee):-1
+  const bill=payment(cart,paid,Math.max(delivery,0))
   async function loadSales(){
     try{setRecent(await api<Summary[]>("sales"))}catch{msg("Unable to refresh sales history.")}
   }
@@ -106,8 +113,8 @@ function App(){
     }catch(e){msg(String(e))}finally{wait(false)}
   }
   async function checkout(){
-    if(!bill.valid||busy)return
-    const body=pending||JSON.stringify({id:crypto.randomUUID(),tendered:paid,customerId:buyer?.id??null,items:cart.map(({token,revision})=>({token,revision}))})
+    if(!bill.valid||busy||delivery<0)return
+    const body=pending||JSON.stringify({id:crypto.randomUUID(),tendered:paid,source,delivery,notes,customerId:buyer?.id??null,items:cart.map(({token,revision})=>({token,revision}))})
     wait(true);msg("");setPending(body)
     try{
       const res=await fetch("/api/v1/sales",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-TOKEN":session!.csrf},body})
@@ -118,7 +125,7 @@ function App(){
       if(res.status===401||res.status===403||res.redirected){location.assign("/login");return}
       if(!res.ok)throw Error()
       const receipt:Sale=await res.json()
-      setSale(receipt);setBuyer(undefined);setPending(undefined);setCart([]);tender("")
+      setSale(receipt);setBuyer(undefined);setPending(undefined);setCart([]);tender("");channel("Shop");setFee("");note("")
       await loadSales();await refresh().catch(()=>msg("Sale saved. Refresh inventory."))
     }catch{msg("Payment status uncertain. Retry the same sale without taking cash again.")}
     finally{wait(false)}
@@ -131,6 +138,7 @@ function App(){
   },[mode,session])
   const admin=session?.admin
   function go(page:string){
+    window.scrollTo(0,0)
     if(page==="Sell"||page==="History")void loadSales()
     setReady(false);setChanges([]);setMode(page);setLabelSku("");msg("");showCamera(false);setUnits([]);history([]);select([]);choose(undefined)
   }
@@ -199,19 +207,23 @@ function App(){
       setUnits(rows)
     }catch{msg("Check the code and connection, then try again.")}finally{wait(false)}
   }
-  if(!session)return <main>{message||"Opening inventory…"}</main>
+  useEffect(()=>{document.title=(pageLabels[mode]||mode)+" | Dokan_Ghor"},[mode])
+  if(!session)return <main className="loading"><article><h1>Dokan_Ghor</h1><p role="status">{message||"Opening your workspace…"}</p>{message&&<button onClick={()=>location.reload()}>Retry</button>}</article></main>
   const visible=stock.filter(p=>(!low||p.qty<=p.reorder)&&(!category||p.category===category)&&
     [p.name,p.sku,p.category,money(p.price),String(p.price/100)].join(" ").toLowerCase().includes(search.toLowerCase()))
   return <><main data-view={mode}>
-    <header><div className="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>{session.shop}</div><form action="/logout" method="post"><input type="hidden" name="_csrf" value={session.csrf}/><span className="identity">{session.user}<small>{admin?"Administrator":"Staff"}</small></span><button>Sign out</button></form></header>
-    <Navigation print={session.print} admin={session.admin} mode={mode} count={cart.length} disabled={busy||!!pending} visit={page=>{request.current="";go(page)}}/>
+    <header><div className="crumb"><Icon name={mode}/><span>{session.shop}</span><i>/</i><strong>{pageLabels[mode]||mode}</strong></div><form action="/logout" method="post"><input type="hidden" name="_csrf" value={session.csrf}/><span className="avatar" aria-hidden="true">{session.user.slice(0,2).toUpperCase()}</span><span className="identity">{session.user}<small>{admin?"Administrator":"Staff"}</small></span><button>Sign out</button></form></header>
+    <Navigation sell={session.sell} orders={session.orders} print={session.print} admin={session.admin} mode={mode} count={cart.length} disabled={busy||!!pending} visit={page=>{request.current="";go(page)}}/>
     {message&&<p role="alert">{message}</p>}
+    {mode==="Dashboard"&&<Dashboard session={session} visit={go}/> }
+    {mode==="Reports"&&admin&&<Reports csrf={session.csrf}/>}
+    {mode==="Orders"&&session.orders&&<OnlineOrders csrf={session.csrf} user={session.user} admin={session.admin} refresh={refresh}/>}
     {mode==="Suppliers"&&admin&&<Suppliers csrf={session.csrf} refresh={refresh}/>}
     {mode==="Purchases"&&admin&&<Purchases api={api}/>}
     {mode==="Analytics"&&admin&&<Analytics csrf={session.csrf}/>}
     {mode==="Returns"&&admin&&<Returns csrf={session.csrf} refresh={refresh}/>}
-    {mode==="Customers"&&<Customers admin={session.admin} csrf={session.csrf} choose={b=>{setBuyer(b);setSale(undefined);go("Sell")}}/>}
-    {mode==="Sell"&&<>
+    {mode==="Customers"&&session.sell&&<Customers admin={session.admin} csrf={session.csrf} choose={b=>{setBuyer(b);setSale(undefined);go("Sell")}}/>}
+    {mode==="Sell"&&session.sell&&<>
       <h1>Cash checkout</h1>
       <div className="row"><div><strong>{buyer?.name??"Walk-in customer"}</strong>{buyer&&<small>Mobile ending {buyer.ending}</small>}</div>
         <button disabled={busy||!!pending} onClick={()=>go("Customers")}>{buyer?"Change customer":"Add customer"}</button>
@@ -224,22 +236,28 @@ function App(){
       {camera&&<Camera read={add}/>}
       {cart.map(u=><div className="row" key={u.token}>{u.name} #{u.code}<strong>{money(u.price)}</strong><button disabled={busy||!!pending||camera} onClick={()=>setCart(cart.filter(v=>v.token!==u.token))}>Remove</button></div>)}
       {!cart.length&&<p className="placeholder">Scan a QR tag or enter a unit number to start a sale.</p>}</article>
-      <article className="payment">Total <b>{money(bill.total)}</b>
+      <article className="payment">
+        <label>Sales channel <select disabled={busy||!!pending} value={source} onChange={e=>channel(e.target.value)}>{["Shop","Facebook","Instagram","WhatsApp","Phone","Other"].map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Delivery collected (BDT)<input disabled={busy||!!pending} inputMode="decimal" placeholder="0.00" value={fee} onChange={e=>setFee(e.target.value)}/></label>
+        {delivery<0&&<p role="alert">Enter a valid non-negative fee.</p>}
+        <label>Sale notes<input disabled={busy||!!pending} maxLength={300} value={notes} onChange={e=>note(e.target.value)}/></label>
+        <p>Goods {money(bill.total-Math.max(delivery,0))}</p>Total <b>{money(bill.total)}</b>
         <label>Cash received (৳) <input inputMode="decimal" disabled={busy||!!pending} value={cash} onChange={e=>tender(e.target.value)}/></label>
         <button className="exact" disabled={busy||!!pending||!cart.length} onClick={()=>tender((bill.total/100).toFixed(2))}>Exact amount</button>
         <p aria-live="polite">{bill.change<0?"Remaining":"Change"} {money(Math.abs(bill.change))}</p>
-        <button className="active" disabled={busy||camera||!bill.valid} onClick={checkout}>{pending?"Retry same sale":"Confirm cash sale"}</button></article></div>
+        <button className="active" disabled={busy||camera||delivery<0||!bill.valid} onClick={checkout}>{pending?"Retry same sale":"Confirm cash sale"}</button></article></div>
       {sale&&<article id="receipt"><strong>{session.shop} · Receipt #{sale.number}</strong>
         {sale.customer_name&&<p>{sale.customer_name}</p>}
         <p>{sale.cashier} · {new Date(sale.sold_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})} Dhaka</p>
         {sale.items.map(i=><div key={i.code}>{i.name} #{i.code} · {money(i.price)}</div>)}
-        <b>{money(sale.total)}</b>Cash {money(sale.tendered)} · Change {money(sale.change_due)}
+        <p>{sale.source} · Delivery {money(sale.delivery)}</p><b>{money(sale.total+sale.delivery)}</b>Cash {money(sale.tendered)} · Change {money(sale.change_due)}
         <p><button onClick={()=>window.print()}>Print receipt</button></p></article>}
     </>}
     {(mode==="History"||mode==="Sell")&&<>
       {mode==="History"?<h1>Sales history</h1>:<h2>My recent sales</h2>}{!recent.length&&<p>No recent sales to show.</p>}
-      {recent.map(r=><div className="row" key={r.number}>#{r.number} · {new Date(r.sold_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})}<strong>{money(r.total)}</strong></div>)}
+      {recent.map(r=><div className="row" key={r.number}>#{r.number} · {new Date(r.sold_at).toLocaleString("en-GB",{timeZone:"Asia/Dhaka"})}{r.source} <strong>{money(r.total+r.delivery)}</strong></div>)}
     </>}
+    {mode==="Workforce"&&<Workforce admin={session.admin} csrf={session.csrf} visit={go}/>}
     {mode==="Team"&&admin&&<Team key="team" csrf={session.csrf} manage={true}/>}
     {mode==="Password"&&<Team key="password" csrf={session.csrf} manage={false}/>}
 
@@ -247,7 +265,7 @@ function App(){
     {mode==="Inventory"&&<>
       <div className="overview"><div><small>INVENTORY</small><h1>Stock overview</h1></div>
         {admin&&<button onClick={()=>go("Receive")}><Icon name="Receive"/>Receive stock</button>}
-        <button className="active" onClick={()=>go("Sell")}><Icon name="Sell"/>Checkout{cart.length?" ("+cart.length+")":""}</button>
+        {session.sell&&<button className="active" onClick={()=>go("Sell")}><Icon name="Sell"/>Checkout{cart.length?" ("+cart.length+")":""}</button>}
       </div>
       <section className="metrics">{[["Products",stock.length],["Available pieces",stock.reduce((a,p)=>a+p.qty,0)],["Low stock",stock.filter(p=>p.qty<=p.reorder).length]].map(([k,v],i)=><article key={k}><span><Icon name={["Inventory","Receive","Analytics"][i]}/></span>{k}<b>{v}</b></article>)}</section>
       <aside><input aria-label="Search" placeholder="Name, SKU or price" value={search} onChange={e=>find(e.target.value)}/>
@@ -258,11 +276,16 @@ function App(){
       {!visible.length&&<p>{stock.length?"No matching products.":"No products yet. An admin can add the first receipt under Receive."}</p>}
       {visible.map(p=><div className="row stockRow" key={p.sku}><div className="productName"><span aria-hidden="true">{p.name.slice(0,1)}</span><div><strong>{p.name}</strong><small>{p.sku} · {p.category}</small></div></div><strong>{money(p.price)}</strong>
       <span className={p.qty<=p.reorder?"warning":"available"}>{p.qty} pcs {p.qty<=p.reorder?"· Low":""}</span>
-      <div className="actions">{admin&&<button onClick={()=>editPrice(p)}>Edit price</button>}{session.print&&<button onClick={()=>labels(p.sku)}>View labels</button>}</div></div>)}
+      <div className="actions">{admin&&<button disabled={busy} onClick={async()=>{
+        if(!confirm((p.published?"Remove from":"Publish to")+" online store: "+p.name+"?"))return
+        wait(true)
+        try{await api("team/listing/"+encodeURIComponent(p.sku)+"?publish="+!p.published,{method:"POST",headers:{"X-CSRF-TOKEN":session.csrf}});await refresh()}
+        catch(e){msg(String(e))}finally{wait(false)}
+      }}>{p.published?"Unpublish":"Publish"}</button>}{admin&&<button onClick={()=>editPrice(p)}>Edit price</button>}{session.print&&<button onClick={()=>labels(p.sku)}>View labels</button>}</div></div>)}
     </>}
     {((mode==="Pricing"&&admin)||(mode==="Labels"&&session.print))&&<>
       <h1>{mode==="Pricing"?"Edit prices":"QR labels"}</h1>
-      <label>Product <select disabled={busy} value={mode==="Labels"?labelSku:existing?.sku??""} onChange={e=>{
+      <label className="productChooser">Product <select disabled={busy} value={mode==="Labels"?labelSku:existing?.sku??""} onChange={e=>{
         const item=stock.find(p=>p.sku===e.target.value)
         if(item)void (mode==="Labels"?labels(item.sku):editPrice(item))
       }}><option value="" disabled>{stock.length?"Choose a product":"No products available"}</option>
@@ -270,7 +293,7 @@ function App(){
       </select></label>
     </>}
     {mode==="Pricing"&&admin&&existing&&<>
-      <h1>{existing.name} · {existing.sku}</h1>
+      <h2>{existing.name} · {existing.sku}</h2>
       <p>Current price <strong>{money(existing.price)}</strong>. A change applies to every available piece. Replace old labels after saving.</p>
       <form key={existing.sku} className="entry" onSubmit={savePrice}>
         <label>New retail price (৳)<input name="price" inputMode="decimal" required/></label>
@@ -316,4 +339,4 @@ function App(){
 createRoot(document.getElementById("root")!).render(<App/>)
 
 
-if("serviceWorker" in navigator && window.isSecureContext && location.port!=="5174") navigator.serviceWorker.register("/sw.js").catch(console.warn)
+if("serviceWorker" in navigator && window.isSecureContext && !import.meta.env.DEV) navigator.serviceWorker.register("/sw.js").catch(console.warn)

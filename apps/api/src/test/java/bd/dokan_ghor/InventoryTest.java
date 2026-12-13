@@ -9,26 +9,18 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@Testcontainers
 @SpringBootTest(properties={"ADMIN_PASSWORD=integration-admin"})
 @AutoConfigureMockMvc
 class InventoryTest {
-    @Container
-    static PostgreSQLContainer<?> pg = new PostgreSQLContainer<>("postgres:17-alpine");
-
     @DynamicPropertySource
     static void config(DynamicPropertyRegistry r) {
-        r.add("spring.datasource.url",pg::getJdbcUrl);
-        r.add("spring.datasource.username",pg::getUsername);
-        r.add("spring.datasource.password",pg::getPassword);
+        TestDatabase.configure(r);
     }
 
     @Autowired MockMvc mvc;
@@ -48,6 +40,7 @@ class InventoryTest {
 
     @Test
     void staffLifecycle() throws Exception {
+        // Existing integrations can omit the new permission flags.
         var owner=login("admin","integration-admin");
         mvc.perform(post("/api/v1/team").session(owner).with(csrf()).contentType("application/json").content("""
             {"login":"rafi_01","password":"integration-staff-one","print":false}
@@ -56,11 +49,22 @@ class InventoryTest {
         mvc.perform(get("/api/v1/team").session(staff)).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/print-jobs/DEMO").session(staff).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(patch("/api/v1/team/rafi_01").session(owner).with(csrf()).contentType("application/json").content("""
-            {"version":0,"active":true,"print":true}
+            {"version":0,"active":true,"print":true,"sell":false,"orders":false}
             """)).andExpect(status().isOk());
         mvc.perform(get("/api/v1/session").session(staff)).andExpect(status().isUnauthorized());
         var updated=login("rafi_01","integration-staff-one");
         mvc.perform(get("/api/v1/session").session(updated)).andExpect(jsonPath("$.print").value(true));
+        mvc.perform(get("/api/v1/session").session(updated))
+            .andExpect(jsonPath("$.sell").value(false)).andExpect(jsonPath("$.orders").value(false));
+        mvc.perform(get("/api/v1/dashboard").session(updated)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.profile[0].full_name").value("rafi_01"))
+            .andExpect(jsonPath("$.employees").doesNotExist()).andExpect(jsonPath("$.pending").doesNotExist());
+        mvc.perform(get("/api/v1/dashboard").session(owner)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.employees").isNumber()).andExpect(jsonPath("$.profile").doesNotExist());
+        mvc.perform(get("/api/v1/orders").session(updated)).andExpect(status().isForbidden());
+        for(String path:new String[]{"sales","customers","customers/lookup","orders/"+java.util.UUID.randomUUID()})
+            mvc.perform(post("/api/v1/"+path).session(updated).with(csrf()).contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/password").session(updated).with(csrf()).contentType("application/json").content("""
             {"current":"integration-staff-one","replacement":"integration-staff-two"}
             """)).andExpect(status().isOk());
@@ -246,4 +250,51 @@ class InventoryTest {
             .andExpect(jsonPath("$[0].cost").doesNotExist());
         mvc.perform(get("/api/v1/stock")).andExpect(jsonPath("$[0].qty").value(10));
     }
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void commerceFlow() throws Exception {
+        var owner=login("admin","integration-admin");
+        mvc.perform(post("/api/v1/team").session(owner).with(csrf()).contentType("application/json").content("""
+            {"login":"shop_test","password":"sample-only-password","print":false}
+            """)).andExpect(status().isOk());
+        var employee=login("shop_test","sample-only-password");
+        String month=java.time.YearMonth.now(java.time.ZoneId.of("Asia/Dhaka")).toString();
+        mvc.perform(put("/api/v1/team/shop_test/profile").session(owner).with(csrf()).contentType("application/json").content("""
+            {"name":"Sam","phone":"01700000000","address":"Test Road","email":"","designation":"Sales","revision":0}
+            """)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/team/reports/employees").session(employee).param("month",month))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/receipts").session(owner).with(csrf()).contentType("application/json")
+            .content(sample.replace("BAG-BLU","WEB-TEST").replace("43851212","83851212"))).andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/store")).andExpect(status().isOk()).andExpect(jsonPath("$.products").isEmpty());
+        mvc.perform(post("/api/v1/team/listing/WEB-TEST").session(owner).with(csrf()).param("publish","true"))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/store")).andExpect(jsonPath("$.products[0].price").value(85000))
+            .andExpect(jsonPath("$.products[0].cost").doesNotExist());
+        String id=java.util.UUID.randomUUID().toString();
+        String order="""
+            {"id":"%s","buyer":"Test Guest","phone":"01711111111","address":"Test Street",
+             "lines":[{"sku":"WEB-TEST","qty":1,"price":85000}]}
+            """.formatted(id);
+        mvc.perform(post("/api/v1/store").contentType("application/json").content(order)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/store").with(csrf()).contentType("application/json").content(order)).andExpect(status().isOk());
+        String url="/api/v1/orders/"+id;
+        mvc.perform(post(url).session(employee).with(csrf()).contentType("application/json")
+            .content("{\"action\":\"CONFIRMED\"}")).andExpect(status().isOk());
+        long code=db.queryForObject("SELECT code FROM units JOIN receipts ON receipt_id=id WHERE sku='WEB-TEST' LIMIT 1",Long.class);
+        db.update("INSERT INTO drawer_days(day,opening,opened_by) VALUES((now() AT TIME ZONE 'Asia/Dhaka')::date,0,'admin')");
+        String paid="{\"action\":\"PAID\",\"codes\":["+code+"]}";
+        mvc.perform(post(url).session(employee).with(csrf()).contentType("application/json").content(paid))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.cashier").value("shop_test"));
+        mvc.perform(post(url).session(employee).with(csrf()).contentType("application/json").content(paid))
+            .andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/team/reports/sales").session(owner).param("month",month))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].channel").value("Website"))
+            .andExpect(jsonPath("$[0].net").value(85000));
+        mvc.perform(get("/api/v1/team/reports/customers").session(owner).param("month",month))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].name").value("Test Guest"));
+        mvc.perform(get("/api/v1/team/reports/employees").session(owner).param("month",month))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.login=='shop_test')].net").value(org.hamcrest.Matchers.contains(85000)));
+    }
+
 }

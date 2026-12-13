@@ -14,11 +14,11 @@ class LoginPage {
             <title>Log in · Dokan_Ghor</title>
             <style>
             *{box-sizing:border-box}body{margin:0;color:#191e32;font:15px/1.5 "Segoe UI",system-ui,sans-serif;
-            background:linear-gradient(115deg,#102e32 0 47%,#e2f1ed 47%);min-height:100vh;display:grid;place-items:center;padding:18px}
-            main{background:white;border:1px solid #e4e7ef;box-shadow:0 10px 50px #24235209;border-radius:20px;
+            background:radial-gradient(ellipse at 75% 20%,#12635e,transparent 65%),#102b36;min-height:100vh;display:grid;place-items:center;padding:18px}
+            main{background:white;border:1px solid #e4e7ef;box-shadow:0 10px 50px #05172142;border-radius:20px;
             width:min(420px,100%);padding:clamp(22px,5vw,38px)}
             strong{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.7px}
-            svg{background:#08796c;border-radius:11px;width:35px;height:35px;padding:6px}
+            svg{background:#006c60;border-radius:11px;width:35px;height:35px;padding:6px}
             h1{font-size:27px;letter-spacing:-1px;margin:32px 0 4px}p{color:#626b80;margin:0 0 22px}
             label{font-weight:600}input,button{width:100%;border-radius:10px;padding:12px;font:inherit;font-size:16px}
             input{border:1px solid #dce0ea;display:block;margin:6px 0 18px;font-weight:400}
@@ -27,13 +27,13 @@ class LoginPage {
             </style></head><body><main>
             <strong><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Dokan_Ghor</strong>
-            <h1>Log in</h1><p>Use your shop account to continue.</p>
+            <h1>Staff login</h1><p>Sign in with your own account to open your workspace.</p>
             ERROR_NOTICE
             <form method="post" action="/login">
             <input type="hidden" name="_csrf" value="TOKEN_VALUE">
             <label>Username<input name="username" required autocomplete="username" autocapitalize="none"></label>
             <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
-            <button>Log in</button></form></main></body></html>
+            <label style="display:flex;gap:8px;align-items:center;margin-bottom:18px;font-weight:400"><input style="margin:0;width:auto" type="checkbox" onchange="this.form.elements.password.type=this.checked?'text':'password'">Show password</label><button>Log in</button></form><a href="/store.html" style="display:block;text-align:center;color:#075e55;margin-top:22px">Shopping? Visit the store</a></main></body></html>
             """.replace("TOKEN_VALUE",csrf.getToken()).replace("ERROR_NOTICE",error==null?"":"<p role='alert'>Sign-in failed. Check your credentials or contact the shop admin.</p>");
     }
 }

@@ -61,7 +61,7 @@ export function Returns({csrf,refresh}:{csrf:string,refresh:()=>Promise<void>}){
       <section>
         <article>Sales<b>{money(summary.gross)}</b></article>
         <article>Refunds<b>{money(summary.refunds)}</b></article>
-        <article>Net cash sales<b>{money(summary.net)}</b></article>
+        <article>Net cash incl. delivery<b>{money(summary.net)}</b></article>
         <article>Gross profit<b>{money(summary.gross_profit)}</b></article>
       </section>
       <p>Damaged units held aside: {summary.damaged}. Gross profit excludes expenses and damage write-offs.</p>

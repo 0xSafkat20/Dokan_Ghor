@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-record CustomerInput(@NotBlank @Size(max=100) String name,@NotBlank @Size(max=32) String phone) {}
+record CustomerInput(@NotBlank @Size(max=100) String name,@NotBlank @Size(max=32) String phone, @Size(max=300) String address, @Email @Size(max=160) String email) {}
 record Lookup(@NotBlank @Size(max=32) String phone) {}
 
 @RestController
@@ -43,9 +43,9 @@ class Customers {
     @PostMapping
     Map<String,Object> create(@Valid @RequestBody CustomerInput data, Principal actor){
         var rows=db.queryForList("""
-            INSERT INTO customers(id,name,phone,created_by) VALUES(?,?,?,?)
+            INSERT INTO customers(id,name,phone,created_by,address,email) VALUES(?,?,?,?,?,?)
             ON CONFLICT DO NOTHING RETURNING id,name,right(phone,4) AS ending
-            """,UUID.randomUUID(),data.name().strip(),normalize(data.phone()),actor.getName());
+            """,UUID.randomUUID(),data.name().strip(),normalize(data.phone()),actor.getName(),Objects.requireNonNullElse(data.address(),"").strip(),Objects.requireNonNullElse(data.email(),"").strip());
         if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.CONFLICT);
         return rows.getFirst();
     }

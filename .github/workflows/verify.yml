@@ -16,6 +16,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm test
+      - run: npm ci --prefix tests/database
+      - run: npm test --prefix tests/database
       - run: npm run web:install
       - run: npm run web:build
       - run: mvn -B -f apps/api/pom.xml verify

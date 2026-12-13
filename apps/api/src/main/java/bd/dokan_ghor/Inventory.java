@@ -82,7 +82,7 @@ class Inventory {
     @GetMapping("/stock")
     List<Map<String,Object>> stock() {
         return db.queryForList("""
-            SELECT v.sku,v.name,v.category,v.price,v.revision,v.reorder_level AS reorder,
+            SELECT v.sku,v.name,v.category,v.price,v.revision,v.published,v.reorder_level AS reorder,
                 count(u.token) FILTER (WHERE u.status='AVAILABLE') AS qty
             FROM variants v JOIN receipts r USING(sku)
             JOIN units u ON u.receipt_id=r.id GROUP BY v.sku ORDER BY v.name

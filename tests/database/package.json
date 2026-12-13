@@ -1,0 +1,1 @@
+{"name":"dokan-ghor-db-check","private":true,"scripts":{"test":"node --test dashboard.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.6.3"}}

@@ -81,7 +81,7 @@ class Returns {
                 ON (sold_at AT TIME ZONE 'Asia/Dhaka')::date=day_start
                 OR (returned_at AT TIME ZONE 'Asia/Dhaka')::date=day_start GROUP BY day_start
             )
-            SELECT day_start,gross,refunds,gross-refunds AS net,gross-refunds-net_cost AS gross_profit,
+            SELECT day_start,gross,refunds,gross-refunds+(SELECT coalesce(sum(delivery),0) FROM cash_sales WHERE (sold_at AT TIME ZONE 'Asia/Dhaka')::date=day_start) AS net,gross-refunds-net_cost AS gross_profit,
             (SELECT count(*) FROM units WHERE status='DAMAGED') AS damaged FROM totals
             """);
         result.put("days",db.queryForList("""

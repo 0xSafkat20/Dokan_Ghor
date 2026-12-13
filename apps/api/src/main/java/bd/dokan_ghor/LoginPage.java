@@ -33,7 +33,7 @@ class LoginPage {
             <input type="hidden" name="_csrf" value="TOKEN_VALUE">
             <label>Username<input name="username" required autocomplete="username" autocapitalize="none"></label>
             <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
-            <label style="display:flex;gap:8px;align-items:center;margin-bottom:18px;font-weight:400"><input style="margin:0;width:auto" type="checkbox" onchange="this.form.elements.password.type=this.checked?'text':'password'">Show password</label><button>Log in</button></form><a href="/store.html" style="display:block;text-align:center;color:#075e55;margin-top:22px">Shopping? Visit the store</a></main></body></html>
+            <label style="display:flex;gap:8px;align-items:center;margin-bottom:18px;font-weight:400"><input style="margin:0;width:auto" type="checkbox" onchange="this.form.elements.password.type=this.checked?'text':'password'">Show password</label><button>Log in</button></form><a href="/store" style="display:block;text-align:center;color:#075e55;margin-top:22px">Shopping? Visit the store</a></main></body></html>
             """.replace("TOKEN_VALUE",csrf.getToken()).replace("ERROR_NOTICE",error==null?"":"<p role='alert'>Sign-in failed. Check your credentials or contact the shop admin.</p>");
     }
 }

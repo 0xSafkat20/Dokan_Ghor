@@ -57,7 +57,7 @@ function Store(){
         <button disabled={busy||!!receipt||pieces>=100||p.qty===(cart.get(p.sku)||0)} onClick={()=>adjust(p,1)}>{!p.qty?"Sold out":cart.get(p.sku)===p.qty?"All in bag":"Add to bag"}</button></article>)}</div>
     </section>
     <aside id="bag"><h2>Your bag</h2>
-      {receipt?<><p role="status">Request received. Keep this reference for confirmation.</p><strong>{receipt}</strong><p><a href="/store.html">Shop again</a></p></>:<>
+      {receipt?<><p role="status">Request received. Keep this reference for confirmation.</p><strong>{receipt}</strong><p><a href="/store">Shop again</a></p></>:<>
       {!total&&<p>Select items to start your order.</p>}
       {stock.filter(p=>cart.get(p.sku)).map(p=><p key={p.sku}><strong>{[p.name,p.colour,p.size].filter(Boolean).join(" · ")}</strong> · {money(p.price*cart.get(p.sku)!)}<span className="quantity"><button aria-label={"Remove one "+p.name} disabled={busy} onClick={()=>adjust(p,-1)}>−</button>{cart.get(p.sku)}<button aria-label={"Add one "+p.name} disabled={busy||pieces>=100||cart.get(p.sku)===p.qty} onClick={()=>adjust(p,1)}>+</button></span></p>)}
       <h3 aria-live="polite">Subtotal {money(total)}</h3>

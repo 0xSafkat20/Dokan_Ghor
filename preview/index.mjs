@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dokan_Ghor · Point of sale</title><link rel="stylesheet" href="./style.css"></head><body>
+export function renderPage(){
+  return String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dokan_Ghor · Point of sale</title><link rel="stylesheet" href="./style.css"></head><body>
 <header><div class="top"><div class="brand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Dokan_Ghor</div>
 <nav aria-label="Workspace" id="pageNav"></nav>
 <div class="tools"><button id="accountBtn" onclick="openAccount()">Log in</button><span class="demo">Sample data</span><button class="reset" aria-label="Reset demo" onclick="if(confirm('Clear this demo cart and sales history?'))location.reload()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg><span>Reset demo</span></button></div></div></header>
@@ -35,4 +36,5 @@
 <button class="active">Log in</button>
 <a href="http://localhost:8080/login" target="_blank" rel="noopener">Shop staff login (requires local server)</a>
 </form></dialog>
-<script src="./app.js"></script></body></html>
+<script src="./app.js"></script></body></html>`
+}

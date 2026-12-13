@@ -1,3 +1,7 @@
+# 2.5 pilot preparation
+
+The [setup guide](START_HERE.md) covers preview, local installation and recovery. Track progress in the [milestones](docs/milestones.md). The application remains a 2.4 release candidate pending pilot acceptance.
+
 # 2.4.0-rc.1 - 13 December 2026
 
 Attendance, employee leave, payroll adjustments and recorded payments added. 42 Node and embedded database tests and 9 Java tests passed. HTTP tests verified role restrictions, check-in/out, leave approval, payroll adjustments and payment locks. No external payments or public deployment.

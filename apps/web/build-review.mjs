@@ -23,11 +23,3 @@ window.fetch=async (path,options={})=>{
 }
 })()`
 writeFileSync(join(dest,"preview.js"),js)
-for(const file of ["index.html","store.html"]){
- const path=join(dest,file)
- const html=readFileSync(path,"utf8").replace("<head>",'<head><script src="/preview.js"></script>').replace("<body>",file==="store.html"?'<body><div style="text-align:center;padding:8px;font:13px system-ui;background:#eeeafe">Sample catalogue · Orders disabled · <a href="/">Back to dashboard</a></div>':'<body>')
- writeFileSync(path,html)
-}
-const login=readFileSync(join(root,"../api/src/main/java/bd/dokan_ghor/LoginPage.java"),"utf8").split('"""')[1]
-writeFileSync(join(dest,"login.html"),login.replace("ERROR_NOTICE",'<p>Read-only demo · <a href="/">Open dashboard</a></p>').replace(/<input /g,"<input disabled ").replace("<button>","<button disabled>"))
-

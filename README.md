@@ -1,16 +1,18 @@
 # Dokan_Ghor 2.4 release candidate
 
+Start with [Windows setup](START_HERE.md), the [small milestones](docs/milestones.md) and the [editable tracker](docs/milestones.csv). The next release is the 2.5 single-shop pilot.
+
 ## Review and customize the interface
 
-The CRM entry page is [main.js](apps/web/src/main.js). It uses JavaScript with React JSX. The separate storefront starts in [Store.tsx](apps/web/src/Store.tsx).
+The shared [JavaScript entry](apps/web/src/boot.js) selects the CRM at `/` or the public shop at `/store`. Vite and Spring generate the browser document in memory. The CRM entry page is [main.js](apps/web/src/main.js). It uses JavaScript with React JSX. The separate storefront starts in [Store.tsx](apps/web/src/Store.tsx).
 
-Open Dokan_Ghor_Studio.html from the review ZIP in a modern browser or run `npm run ui` for the local React preview. Use sample information only. The demo blocks transaction writes. The packaged JAR uses real backend routes and needs PostgreSQL.
+Run `node Dokan_Ghor_Studio.js` from the review ZIP and open the printed URL or run `npm run ui` for the local React preview. Use sample information only. The demo blocks transaction writes. The packaged JAR uses real backend routes and needs PostgreSQL.
 
 Choose **Appearance** in the sidebar or the sliders button in the header. Set the display name, storefront title, accent, page background, corner radius, spacing and dashboard sections. Save to retain preferences in this browser. Reset restores defaults, then Save confirms. These display settings do not change receipt identity, account rights, shop records or other devices. Choose a dark accent and a light background for contrast.
 
 For a new client, edit the defaults in [Studio.tsx](apps/web/src/Studio.tsx), shared styling in [studio.css](apps/web/src/studio.css), tool groups in [Navigation.tsx](apps/web/src/Navigation.tsx) and charts in [Dashboard.tsx](apps/web/src/Dashboard.tsx). The server login page is separately styled in LoginPage.java. Review desktop, phone and printing after changes.
 
-To rebuild the static demo, run `npm run web:build`, then `node apps/web/build-review.mjs review-dist` and `node apps/web/offline-review.mjs review-dist Dokan_Ghor_Studio.html`. Keep review files separate from the production web build.
+To rebuild the standalone JavaScript demo, run `npm run web:build`, then `node apps/web/build-review.mjs review-dist` and `node apps/web/offline-review.mjs review-dist Dokan_Ghor_Studio.js`. Keep review files separate from the production web build.
 
 ## Project documentation
 
@@ -58,7 +60,7 @@ Check in once per day and check out from the same page. The shift start minute i
 
 ## Local setup
 
-The real app runs at http://127.0.0.1:5193/login on the original Windows PC. Use npm run resume from this folder on that PC after reboot. Sign in as admin and change the initial password using Password. Team creates seller logins. Reports > Employees stores staff details. Receive stock, open the cash drawer under Returns & drawer, and sign in as a seller to record the first sale. The public storefront is /store.html. The UI preview on 5192 remains separate.
+The real app runs at http://127.0.0.1:5193/login on the original Windows PC. Use npm run resume from this folder on that PC after reboot. Sign in as admin and change the initial password using Password. Team creates seller logins. Reports > Employees stores staff details. Receive stock, open the cash drawer under Returns & drawer, and sign in as a seller to record the first sale. The public storefront is /store. The UI preview on 5192 remains separate.
 
 ## Fresh installation
 
@@ -91,14 +93,14 @@ Read Dokan_Ghor_PLAN.md for the owner workflow and acceptance checklist. New wor
 On a test machine with Docker Desktop (Linux containers), run ./start.ps1 in PowerShell from this directory. For a fresh installation use the generated .env credentials privately. For an existing installation preserve the database volume and credentials and restore a backup to an isolated environment first. V10 changes the database. Keep this pilot local until the checks below pass.
 
 - Staff sign in at http://localhost:8080/login. The owner creates accounts in Team, completes profiles in Reports → Employees and approves products in Inventory → Publish.
-- Customers open http://localhost:8080/store.html. Use a separate private browser window for guest testing.
+- Customers open http://localhost:8080/store. Use a separate private browser window for guest testing.
 - Staff use Orders to claim requests. An admin opens the drawer before cash collection. Enter the exact physical unit numbers and confirm payment once. Verify the receipt and the Reports → Sales entry.
 - Use Reports to select a Dhaka calendar month and download employees, customers or sales. The profiles show today's contact information. Keep exported files private.
 - Build separately with npm ci --prefix apps/web and npm run web:build. Run npm test and mvn -f apps/api/pom.xml verify with Java 21 and Docker. The React development server uses port 5174 and proxies the API to 8080.
 
 # Dokan_Ghor 1.0.0-rc.1
 
-This is a release candidate for synthetic trials. The HTML demo is independent and does not include the new admin workflows. These steps supersede the historical trial notes below.
+This is a release candidate for synthetic trials. The legacy JavaScript demo is independent and does not include the new admin workflows. These steps supersede the historical trial notes below.
 
 ### Upgrade and acceptance
 
@@ -121,7 +123,7 @@ A single-shop inventory prototype for local evaluation with synthetic data. Java
 
 ## Local npm preview (temporary data)
 
-The npm preview sources are preview/index.html, preview/style.css and preview/app.js. Run npm run build to regenerate Dokan_Ghor-Preview.html. In the extracted project root, run npm run dev with Node.js 22.18+ and open http://127.0.0.1:5180/ in your browser. No npm install or Docker is needed for the sample inventory. Stop with Ctrl+C. If PowerShell blocks npm.ps1 use npm.cmd run dev. On Windows, npm run preview:file opens the HTML directly without localhost. If the port is occupied, use the URL printed in the terminal. The demo supports search, category and low-stock filtering, a cart, cash payment and a printable sample receipt. Reloading clears demo sales.
+The npm preview sources are preview/index.mjs, preview/style.css and preview/app.js. Run npm run build to regenerate Dokan_Ghor-Preview.js. In the extracted project root, run npm run dev with Node.js 22.18+ and open http://127.0.0.1:5180/ in your browser. No npm install or Docker is needed for the sample inventory. Stop with Ctrl+C. If PowerShell blocks npm.ps1 use npm.cmd run dev. Run npm run preview:file to start the generated JavaScript demo on localhost. If the port is occupied, use the URL printed in the terminal. The demo supports search, category and low-stock filtering, a cart, cash payment and a printable sample receipt. Reloading clears demo sales.
 
 For the React development UI start the Docker application below first, then run npm run web:install and npm run web:dev at the project root. Open http://127.0.0.1:5174/login to sign in. Vite forwards authentication and API requests to Spring Boot on port 8080. These commands need package registry access for installation. Run npm test for local checks.
 
@@ -189,7 +191,7 @@ Only full cash payments for walk-in sales are supported. Maximum 100 units per s
 
 ## Interface trial · 0.5
 
-Open Dokan_Ghor-Preview.html directly for the standalone point of sale. Filter the catalogue, add a product, change quantities, try Exact amount, and open Sales history to reprint a sample receipt. On narrow screens View order jumps to cash entry. Sample sales reset on refresh.
+Run `node Dokan_Ghor-Preview.js` directly for the standalone point of sale. Filter the catalogue, add a product, change quantities, try Exact amount, and open Sales history to reprint a sample receipt. On narrow screens View order jumps to cash entry. Sample sales reset on refresh.
 
 The React app uses real unit numbers or QR tags for sales. Its Checkout screen keeps unit scanning separate from inventory viewing. Test sign-in, stock filters, label printing and cash checkout with a pilot database. Verify layouts at 360, 768, 1024 and 1440 CSS pixels, keyboard navigation, and browser print preview. A4 labels and receipts have separate print rules.
 
@@ -201,7 +203,7 @@ Spring pilot — back up and restore-test the database before Flyway V5. In Cust
 
 ## Returns and drawer trial · 0.7
 
-Open Dokan_Ghor-Preview.html or run npm run dev. Sell two blue backpacks, then open Sales history → Returns. Restock one for a sample refund of ৳850. Stock rises from 8 to 9. The remaining net sale is ৳850. With opening cash ৳100 and counted cash ৳945 the drawer is short ৳5. Return the second as damaged and verify sellable stock stays at 9. The demo resets on refresh.
+Run `node Dokan_Ghor-Preview.js` or run npm run dev. Sell two blue backpacks, then open Sales history → Returns. Restock one for a sample refund of ৳850. Stock rises from 8 to 9. The remaining net sale is ৳850. With opening cash ৳100 and counted cash ৳945 the drawer is short ৳5. Return the second as damaged and verify sellable stock stays at 9. The demo resets on refresh.
 
 Before using V6, back up the database and rehearse restoring it. V6 changes the sale item key to permit resale. In the Spring pilot, sign in as admin, select Returns, enter the original receipt number and match the printed unit code. Choose condition, record a reason and confirm. The app records a cash refund only. Check the receipt status before handing over cash, especially after a connection failure. Each receipt line can be refunded once. For a replacement, process a return and a separate new sale. Automatic exchange links are pending.
 

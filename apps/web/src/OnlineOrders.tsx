@@ -22,7 +22,7 @@ export function OnlineOrders({csrf,user,admin,refresh}:{csrf:string,user:string,
       await load();await refresh()
     }catch(e){say(String(e)+" Verify sales history before retrying.")}finally{wait(false)}
   }
-  return <div><h1>Online orders</h1><aside><button disabled={busy} onClick={()=>load().catch(e=>say(String(e)))}>Refresh</button><a href="/store.html" target="_blank" rel="noopener">Open storefront</a></aside>
+  return <div><h1>Online orders</h1><aside><button disabled={busy} onClick={()=>load().catch(e=>say(String(e)))}>Refresh</button><a href="/store" target="_blank" rel="noopener">Open storefront</a></aside>
     <p>Claiming reserves specific units at the requested price. Releasing or cancelling frees them.</p>
     {message&&<p role="status">{message}</p>}
     {!rows.length&&<p>No open orders.</p>}

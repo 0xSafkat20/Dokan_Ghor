@@ -1,3 +1,4 @@
+import {pages} from "./pages.mjs"
 // Isolated UI review server. No proxy or database access.
 import {createServer} from "vite"
 import {mainJs} from "./vite.config.mjs"
@@ -27,8 +28,8 @@ const data={
  "returns/today":{days:[{day:day(0),opening:50000,opened_by:"owner"}],day_start:day(0),gross:week[6].net,refunds:0,net:week[6].net,gross_profit:426000,damaged:0,counts:[]},
  analytics:{activity:week.map((r,i)=>({...stock[i%6],...r,qty:1,cost:r.net*.6,refunds:0})),expenses:[],stock}
 }
-const banner='<div style="background:#ffefc9;color:#593a04;text-align:center;padding:7px;font:14px system-ui">UI preview · Sample data only · Saving is disabled · <a href="/">Dashboard</a> · <a href="/login">Login</a> · <a href="/store.html">Store</a></div>'
-const server=await createServer({root,configFile:false,server:{host:"127.0.0.1",port:5192,strictPort:true},plugins:[mainJs,{
+const banner='<div style="background:#ffefc9;color:#593a04;text-align:center;padding:7px;font:14px system-ui">UI preview · Sample data only · Saving is disabled · <a href="/">Dashboard</a> · <a href="/login">Login</a> · <a href="/store">Store</a></div>'
+const server=await createServer({root,configFile:false,server:{host:"127.0.0.1",port:5192,strictPort:true},plugins:[mainJs,pages(true),{
  name:"review",
  configureServer(server){server.middlewares.use((req,res,next)=>{
    const url=new URL(req.url,"http://localhost")

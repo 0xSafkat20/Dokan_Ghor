@@ -1,35 +1,29 @@
-import {build} from "esbuild"
-import {readFileSync,writeFileSync} from "node:fs"
+import {readFileSync,writeFileSync,readdirSync} from "node:fs"
 import {join} from "node:path"
-import {fileURLToPath} from "node:url"
-const root=fileURLToPath(new URL(".",import.meta.url))
+import {page} from "./pages.mjs"
 const dir=process.argv[2],out=process.argv[3]
-const html={}
-for(const name of ["main","Store"]){
- const result=await build({absWorkingDir:root,entryPoints:[name==="main"?"src/main.js":"src/Store.tsx"],loader:{".js":"jsx"},jsx:"automatic",outdir:"offline",bundle:true,write:false,minify:true,format:"iife",define:{"import.meta.env.DEV":"true","process.env.NODE_ENV":'"production"'}})
- const get=ext=>result.outputFiles.find(x=>x.path.endsWith(ext)).text
- html[name]={css:get(".css"),script:get(".js").replaceAll('"/store.html"','"?screen=store"').replaceAll('"/login.html"','"?screen=login"')}
- new Function(html[name].script)
+if(!dir||!out?.endsWith(".js")) throw Error("Usage: node offline-review.mjs review-dist demo.js")
+const assets={}
+const types={js:"text/javascript",css:"text/css",svg:"image/svg+xml",webmanifest:"application/manifest+json"}
+for(const file of ["preview.js","shop.svg","app.webmanifest",...readdirSync(join(dir,"assets")).map(f=>"assets/"+f)]){
+  const type=types[file.split(".").pop()]
+  if(type)assets["/"+file]=[type,readFileSync(join(dir,file),"base64")]
 }
-const login=readFileSync(join(dir,"login.html"),"utf8").replace('href="/"','href="?screen=main"').replace('href="/store.html"','href="?screen=store"')
-const fixture=readFileSync(join(dir,"preview.js"),"utf8")
-const safe=value=>JSON.stringify(value).replaceAll("<","\\u003c")
-const script=`
-${fixture}
-const screenName=new URLSearchParams(location.search).get("screen")
-if(screenName==="login"){
- document.open();document.write(${safe(login)});document.close()
-}else{
- const pages=${safe(html)}
- const page=screenName==="store"?pages.Store:pages.main
- if(screenName==="store")document.getElementById("info").hidden=false
- const style=document.createElement("style")
- style.textContent=page.css
- document.head.append(style)
- const code=document.createElement("script")
- code.textContent=page.script
- document.body.append(code)
+if(!assets["/assets/boot.js"])throw Error("Rebuild the web application first")
+const login=readFileSync(new URL("../api/src/main/java/bd/dokan_ghor/LoginPage.java",import.meta.url),"utf8").split('"""')[1]
+  .replace("ERROR_NOTICE",'<p>Read-only demo · <a href="/">Open dashboard</a></p>').replace(/<input /g,"<input disabled ").replace("<button>","<button disabled>")
+function start(page,assets,login){
+ const server=require("node:http").createServer((req,res)=>{
+   const path=req.url.split("?")[0]
+   if(!["GET","HEAD"].includes(req.method))return res.writeHead(405).end()
+   if(Object.hasOwn(assets,path)){
+     const [type,data]=assets[path]
+     return res.writeHead(200,{"Content-Type":type}).end(Buffer.from(data,"base64"))
+   }
+   if(!["/","/store","/login"].includes(path))return res.writeHead(404).end()
+   const body=path==="/login"?login:page(path,"/assets/boot.js",true).replace("</head>",'<script src="/preview.js"></script></head>')
+   res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"}).end(body)
+ })
+ server.listen(Number(process.env.PORT||5197),"127.0.0.1",()=>console.log("http://127.0.0.1:"+server.address().port+"/"))
 }
-`
-new Function(script)
-writeFileSync(out,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dokan Ghor · CRM review</title></head><body><div id="info" hidden style="padding:8px;background:#eeebfc;text-align:center">Demo · Orders disabled · <a href="?screen=main">Dashboard</a></div><div id="root"></div><script>'+script+'</script></body></html>')
+writeFileSync(out,"("+start.toString()+")("+page.toString()+","+JSON.stringify(assets)+","+JSON.stringify(login)+")")

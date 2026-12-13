@@ -15,3 +15,21 @@ test('Docker copies the JAR produced by Maven',()=>{
   assert.ok(read('Dockerfile').split(/\r?\n/).includes(
     'COPY --from=api /api/target/'+name+'.jar app.jar'))
 })
+
+test('production and preview use JavaScript entry points',async()=>{
+  const {page}=await import('../apps/web/pages.mjs')
+  for(const path of ['/','/store']){
+    assert.match(page(path,'/assets/boot.js'),/src="\/assets\/boot\.js"/)
+  }
+  assert.match(read('apps/web/src/boot.js'),/import\("\.\/main\.js"\)/)
+  const {readdirSync}=await import('node:fs')
+  function check(dir){
+    for(const entry of readdirSync(dir,{withFileTypes:true})){
+      if(['.git','node_modules','target'].includes(entry.name))continue
+      const item=dir+'/'+entry.name
+      if(entry.isDirectory())check(item)
+      else assert.doesNotMatch(item,/\.html?$/i)
+    }
+  }
+  check('.')
+})

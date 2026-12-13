@@ -50,7 +50,7 @@ export function Navigation({brand,customize,admin,sell,orders,print,mode,count,d
         const items=pages.filter(p=>match(p)||title.toLowerCase().includes(query.toLowerCase()))
         return items.length>0&&<details key={title} open={!!query||pages.includes(mode)}><summary><Icon name={pages[0]}/>{title}</summary>{items.map(link)}</details>
       })}</div>
-      <div className="dgBottom"><button onClick={()=>{set(false);customize()}}><Icon name="Appearance"/>Appearance</button><a className="shopLink" href="/store.html" target="_blank" rel="noopener"><Icon name="Orders"/>View storefront ↗</a></div>
+      <div className="dgBottom"><button onClick={()=>{set(false);customize()}}><Icon name="Appearance"/>Appearance</button><a className="shopLink" href="/store" target="_blank" rel="noopener"><Icon name="Orders"/>View storefront ↗</a></div>
     </div>
   </nav>
 }

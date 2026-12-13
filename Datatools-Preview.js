@@ -1,13 +1,15 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dokan_Ghor · Point of sale</title><style>*{box-sizing:border-box}
-:root{--ink:#191e32;--muted:#626b80;--line:#e4e7ef;--accent:#08796c;--tint:#def4ec;--green:#107455;--paper:#fff;--shadow:0 2px 4px #20274704,0 6px 20px #20274703}
-body{margin:0;background:#f3f7f6;color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+// Run with Node.js to serve this standalone demo on loopback.
+const {createServer}=require("node:http")
+const page=String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Datatools · Point of sale</title><style>*{box-sizing:border-box}
+:root{--ink:#191e32;--muted:#626b80;--line:#e4e7ef;--accent:#5543d9;--tint:#f1efff;--green:#107455;--paper:#fff;--shadow:0 2px 4px #20274704,0 6px 20px #20274703}
+body{margin:0;background:#f6f7fb;color:var(--ink);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #dce0ea;border-radius:10px;min-height:42px;padding:9px 14px;max-width:100%;min-width:0}
 button{font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .15s,border-color .15s}
-button:hover:enabled{background:var(--tint);border-color:#c9c3fc;color:#07594f}
+button:hover:enabled{background:var(--tint);border-color:#c9c3fc;color:#4533bd}
 button:disabled{cursor:default;opacity:.57}
 button.active{background:var(--accent);color:white;border-color:var(--accent)}
-button.active:hover:enabled{background:#075e55;color:white}
-:focus-visible{outline:3px solid #22ac97;outline-offset:2px}
+button.active:hover:enabled{background:#4030b8;color:white}
+:focus-visible{outline:3px solid #9786ff;outline-offset:2px}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,2.2vw,32px);letter-spacing:-.045em;line-height:1.22}h2{font-size:19px;letter-spacing:-.03em}
 strong,b{font-weight:650}small{display:block;color:var(--muted);font-size:12px}
 svg{display:block;flex:none}
@@ -108,58 +110,20 @@ footer{text-align:center;margin:24px 0;color:var(--muted);font-size:12px}
 @media(max-width:760px){.ar-metrics{grid-template-columns:1fr 1fr}.ar-pair{grid-template-columns:1fr}.ar-card,.ar-metrics>div{padding:14px}.ar-tools button{width:100%}}
 
 @media(max-width:620px){.top nav button{flex:none;padding-inline:10px}.top nav svg{display:none}}
-
-@media screen {
-
-header{background:#102e32;color:white;border-bottom:0}
-header nav button{color:#d4e9e6}
-header nav button.active,header nav button.active:hover:enabled{background:#23524f;color:#b6fbe3}
-header .demo{background:#23524f;color:#cfefe7}
-header .brand{color:white}
-.payment{background:#eff8f5}
-:root{--ink:#122e32;--muted:#52696e;--line:#dbe6e4}
-
-}
-
-#accountBtn{background:#b6fbe3;border:0;color:#103a34;white-space:nowrap}
-#account{width:min(400px,92vw);border:0;border-radius:20px;padding:28px;color:var(--ink);box-shadow:0 20px 80px #071f3340}
-#account::backdrop{background:#08252b99;backdrop-filter:blur(4px)}
-#account form{display:grid;gap:14px}
-#account label{display:grid;gap:5px;font-weight:600}
-#account input{width:100%}
-#account a{color:#075e55;font-weight:600}
-#account h2,#account p{margin:0}
-#account .hint{padding:12px;background:#eff8f5;border-radius:10px}
-#accountError{color:#9d342b}
-@media(max-width:1060px){.top{flex-wrap:wrap;gap:10px;padding-block:12px}.top nav{order:3;width:100%}.tools .demo{display:none}}
-@media(max-width:450px){.top .brand{font-size:16px;gap:6px}.tools #accountBtn{padding-inline:9px}.top .reset span{display:none}}
-
-
-header .top{display:flex;flex-wrap:wrap;gap:12px;padding-block:14px}
-.top #pageNav{order:3;flex:1 0 100%;display:flex;flex-wrap:wrap;gap:5px;padding:10px 0 0;border-top:1px solid #ffffff26;overflow:visible}
-.top #pageNav button{flex:none;font-size:13px;padding:8px 12px;min-height:38px;border-radius:8px}
-#otherPage{padding:24px;overflow-wrap:anywhere}
-#otherPage form,.moduleLine,.moduleLine strong{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-#otherPage form{align-items:end}
-#otherPage input,#otherPage select{display:block;margin-top:6px;width:100%}
-#otherPage p{margin:12px 0}
-#otherPage a{color:#08796c}
-.moduleLine{justify-content:space-between;border-bottom:1px solid var(--line);padding:14px 0}
-@media(max-width:680px){.top #pageNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.top #pageNav button{white-space:normal;font-size:12px;padding:5px;min-height:42px}#otherPage{padding:14px}}
 </style></head><body>
-<header><div class="top"><div class="brand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Dokan_Ghor</div>
-<nav aria-label="Workspace" id="pageNav"></nav>
-<div class="tools"><button id="accountBtn" onclick="openAccount()">Log in</button><span class="demo">Sample data</span><button class="reset" aria-label="Reset demo" onclick="if(confirm('Clear this demo cart and sales history?'))location.reload()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg><span>Reset demo</span></button></div></div></header>
+<header><div class="top"><div class="brand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Datatools</div>
+<nav aria-label="Workspace"><button id="sell" class="active" onclick="page(false)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M2 3h3l3 13h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0M20 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg>Checkout</button><button id="sales" onclick="page(true)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M5 2l3 2 4-2 4 2 3-2v20l-3-2-4 2-4-2-3 2zM9 9h6M9 14h6"/></svg>Sales history</button><button id="reportsBtn" onclick="analyticsPage()">Analytics</button></nav>
+<div class="tools"><span class="demo">Sample data</span><button class="reset" aria-label="Reset demo" onclick="if(confirm('Clear this demo cart and sales history?'))location.reload()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg><span>Reset demo</span></button></div></div></header>
 <main><div class="heading"><h1 id="title">Point of sale</h1><div class="date"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18"/></svg><span id="date"></span></div></div>
 <section id="stats" aria-label="Stock overview"></section>
 <article id="done" aria-live="polite" hidden></article>
-<div id="otherPage" class="panel" hidden></div><div id="reports" hidden></div><section id="history" class="panel" hidden></section>
+<div id="reports" hidden></div><section id="history" class="panel" hidden></section>
 <div class="layout" id="workspace">
 <section class="panel" id="catalog"><div class="between"><h2>Products</h2><small id="results"></small></div>
 <div class="filters"><label class="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6"/></svg><input type="search" aria-label="Search products" id="query" placeholder="Search by product, SKU or price"></label><select aria-label="Category" id="cat"><option value="">All categories</option><option>Bags</option><option>Clothing</option><option>Accessories</option></select></div>
 <div class="tabs"><button id="all" class="active">All products</button><button id="low">Low stock</button></div>
 <div class="product legend"><span>Product</span><span>Stock</span><span>Price</span><span>Add</span></div><div id="rows"></div></section>
-<article id="cart"><div class="cartBody"><div class="between"><div class="line"><h2>Current order</h2><span class="count" id="qty">0</span></div><button id="clear" class="link" hidden>Clear</button></div><span id="buyerAnchor"></span><details class="buyer" id="customerBox"><summary>Customer · <span id="buyerLabel">Walk-in customer</span></summary>
+<article id="cart"><div class="cartBody"><div class="between"><div class="line"><h2>Current order</h2><span class="count" id="qty">0</span></div><button id="clear" class="link" hidden>Clear</button></div><details class="buyer" id="customerBox"><summary>Customer · <span id="buyerLabel">Walk-in customer</span></summary>
 <button class="link" id="removeBuyer" hidden onclick="setBuyer(-1)">Remove from sale</button>
 <form onsubmit="searchBuyer();return false"><label>Demo mobile number<input required id="phone" type="tel" maxlength="32" placeholder="01700 000000" autocomplete="off"></label><small>Use fictional details only. Refresh clears profiles.</small><button>Find customer</button></form>
 <div id="buyerResults" aria-live="polite"></div>
@@ -171,19 +135,7 @@ header .top{display:flex;flex-wrap:wrap;gap:12px;padding-block:14px}
 <div id="change" aria-live="polite"></div><button id="pay" class="active" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12l5 5L20 6"/></svg>Complete sale</button></div></article></div>
 <footer>Demo workspace · Prices in BDT · Refreshing clears sample sales</footer>
 <button id="dock" class="active" hidden onclick="el('cart').scrollIntoView();el('cash').focus()"></button>
-</main>
-<dialog id="account" aria-labelledby="accountTitle">
-<form method="dialog" onsubmit="event.preventDefault();demoLogin()" autocomplete="off">
-<div class="between"><strong>Dokan_Ghor</strong><button type="button" aria-label="Close" onclick="document.getElementById('account').close()">&#215;</button></div>
-<h2 id="accountTitle">Log in to the demo</h2>
-<p class="hint">Sample account only. Use <b>demo</b> with PIN <b>1234</b>. Never enter a real password here.</p>
-<label>Username<input id="demoName" required autofocus autocapitalize="none" autocomplete="off"></label>
-<label>Demo PIN<input id="demoPin" required type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
-<p id="accountError" role="alert" hidden></p>
-<button class="active">Log in</button>
-<a href="http://localhost:8080/login" target="_blank" rel="noopener">Shop staff login (requires local server)</a>
-</form></dialog>
-<script>
+</main><script>
 
 const el=id=>document.getElementById(id)
 const stock=[['Blue backpack','BAG-BLU','Bags',850,10],['Cotton T-shirt','TEE-01','Clothing',450,2],['Leather wallet','WAL-03','Accessories',1200,8],['Canvas tote','BAG-02','Bags',350,3],['Polo shirt','POL-04','Clothing',750,15]].map(([name,sku,cat,price,qty])=>({name,sku,cat,price:price*100,qty,n:0}))
@@ -285,7 +237,7 @@ function draw(){
  })
  el('low').textContent='Low stock ('+stock.filter(p=>p.qty<=3).length+')'
  el('results').textContent=shown+' of '+stock.length
- if(!el('items').innerHTML)el('items').innerHTML='<div class="empty"><svg width="94" height="76" viewBox="0 0 94 76" aria-hidden="true"><circle cx="47" cy="38" r="36" fill="#f2f0ff"/><path d="M28 27h38l4 35H24z" fill="#d1cafe" stroke="#7665da" stroke-width="2" stroke-linejoin="round"/><path d="M38 32V22a9 9 0 0 1 18 0v10" fill="none" stroke="#08796c" stroke-width="3" stroke-linecap="round"/><path d="M47 39v13m-6-6h12M14 15v10m-5-5h10m59 10v8m-4-4h8" stroke="#674fdc" stroke-width="2.5" stroke-linecap="round"/></svg><strong>Your cart is empty</strong>Choose a product to start a sale.</div>'
+ if(!el('items').innerHTML)el('items').innerHTML='<div class="empty"><svg width="94" height="76" viewBox="0 0 94 76" aria-hidden="true"><circle cx="47" cy="38" r="36" fill="#f2f0ff"/><path d="M28 27h38l4 35H24z" fill="#d1cafe" stroke="#7665da" stroke-width="2" stroke-linejoin="round"/><path d="M38 32V22a9 9 0 0 1 18 0v10" fill="none" stroke="#5543d9" stroke-width="3" stroke-linecap="round"/><path d="M47 39v13m-6-6h12M14 15v10m-5-5h10m59 10v8m-4-4h8" stroke="#674fdc" stroke-width="2.5" stroke-linecap="round"/></svg><strong>Your cart is empty</strong>Choose a product to start a sale.</div>'
  if(!shown)el('rows').innerHTML='<div class="empty">No matching products. <button onclick="clearFilters()">Clear filters</button></div>'
  bill()
 }
@@ -458,99 +410,18 @@ function demoReport(){
  }
  return {activity,expenses:demoExpenses,stock:stock.map((p,i)=>({...p,threshold:3,valuation:p.qty*costs[i]}))}
 }
-// Remove a row here to hide an individual preview page.
-const previewPages=[
- ['sell','Checkout'],['inventory','Inventory'],['lookup','Price lookup'],
- ['customers','Customers'],['sales','Sales history'],['returns','Returns & drawer'],
- ['receive','Receive stock'],['suppliers','Suppliers'],['purchases','Purchases'],
- ['pricing','Edit prices'],['labels','QR labels'],['reportsBtn','Analytics'],
- ['team','Team'],['password','Password']
-]
-function renderNav(current){
- el('pageNav').innerHTML=previewPages.map(([key,title])=>'<button id="'+key+'" '+(key===current?'class="active" aria-current="page"':'')+' onclick="visitPage(this.id)">'+title+'</button>').join('')
-}
-const deliveries=[]
-const vendors=['Demo supplier']
-function visitPage(key){
- if(key==='sell'||key==='sales'||key==='reportsBtn'){
-   if(key==='reportsBtn')analyticsPage()
-   else page(key==='sales')
-   return
- }
- page(key==='returns')
- renderNav(key)
- el('title').textContent=previewPages.find(([k])=>k===key)?.[1]||'Shop'
- if(key==='returns')return
- el('workspace').hidden=true
- el('dock').hidden=true
- el('stats').hidden=key!=='inventory'
- const panel=el('otherPage')
- panel.hidden=false
- const option=stock.map((p,i)=>'<option value="'+i+'">'+p.name+' / '+p.sku+'</option>').join('')
- const select='<label>Product<select name="item">'+option+'</select></label>'
- const line=(a,b)=>'<div class="moduleLine"><strong>'+a+'</strong><span>'+b+'</span></div>'
- const form=(fields,button)=>'<form onsubmit="saveSample(this);return false" data-view="'+key+'">'+fields+'<button class="active">'+button+'</button></form>'
- const shopLink='<p>Requires a running shop server. Use your staff account to manage these settings.</p><a href="http://localhost:8080/login" target="_blank" rel="noopener">Open staff login</a>'
- switch(key){
- case 'inventory':
-  panel.innerHTML=stock.map((p,i)=>line(picture(i)+p.name+' / '+p.sku,p.qty+' pcs · '+money(p.price))).join('');break
- case 'lookup':
-  panel.innerHTML='<label>Search by SKU or name<input type="search" oninput="filterPrices(this)" placeholder="Try BAG-BLU"></label>'+stock.map(p=>line(p.name+' / '+p.sku,money(p.price))).join('');break
- case 'customers':
-  panel.innerHTML='<button onclick="page(false)">Back to checkout</button>'
-  panel.append(el('customerBox'));el('customerBox').open=true;break
- case 'pricing':
-  panel.innerHTML=form(select+'<label>New price (BDT)<input name="price" type="number" min="0.01" max="999999" step="0.01" required></label>','Update sample price')+'<p>Changes also apply to items in the current cart.</p>';break
- case 'receive':
-  panel.innerHTML=form(select+'<label>Supplier<select name="vendor">'+vendors.map(v=>'<option>'+escapeText(v)+'</option>').join('')+'</select></label><label>Pieces<input name="pieces" type="number" min="1" max="500" required></label>','Receive sample stock');break
- case 'suppliers':
-  panel.innerHTML=form('<label>Supplier name<input required name="vendor" maxlength="120"></label>','Add sample supplier')+vendors.map(v=>line(escapeText(v),deliveries.filter(d=>d.vendor===v).reduce((n,d)=>n+d.qty,0)+' pcs received')).join('');break
- case 'purchases':
-  panel.innerHTML=deliveries.map(d=>line(escapeText(d.vendor)+' / '+d.sku,d.qty+' pcs · '+money(d.total))).join('')||'<p>No purchases yet. Use Receive stock to add a sample delivery.</p>';break
- case 'labels':
-  panel.innerHTML='<p>Sample label details. Individual QR codes and printing require the shop server.</p>'+stock.map(p=>line(p.name+' / '+p.sku,money(p.price)+' · '+p.qty+' available')).join('');break
- case 'team':panel.innerHTML=line('Demo user','Sample account')+shopLink;break
- case 'password':panel.innerHTML='<h2>Change password</h2>'+shopLink;break
- }
-}
-function filterPrices(input){
- for(const row of el('otherPage').querySelectorAll('.moduleLine'))row.hidden=!row.textContent.toLowerCase().includes(input.value.toLowerCase().trim())
-}
-function saveSample(form){
- const f=new FormData(form),i=Number(f.get('item')),vendor=String(f.get('vendor')).trim()
- if(!form.checkValidity())return
- switch(form.dataset.view){
- case 'receive':{
-   const qty=Number(f.get('pieces'))
-   stock[i].qty+=qty
-   deliveries.unshift({vendor,qty,sku:stock[i].sku,total:qty*costs[i]})
-   break
- }
- case 'pricing':stock[i].price=Math.round(Number(f.get('price'))*100);break
- case 'suppliers':if(!vendor||vendors.includes(vendor))return;vendors.push(vendor);break
- }
- draw()
- visitPage(form.dataset.view)
- const saved=document.createElement('p')
- saved.setAttribute('role','status')
- saved.textContent='Saved in this demo until refresh.'
- el('otherPage').prepend(saved)
-}
-renderNav('sell')
 function analyticsPage(){
  page(false)
  el('workspace').hidden=true;el('stats').hidden=true;el('dock').hidden=true
  el('title').textContent='Shop reports'
- renderNav('reportsBtn')
+ el('sell').className='';el('reportsBtn').className='active'
  el('reports').hidden=false
  mountReports(el('reports'),async()=>demoReport(),async e=>{if(!demoExpenses.some(x=>x.id===e.id))demoExpenses.unshift(e)})
 }
 function page(history){
- el("reports").hidden=true;el("stats").hidden=false
+ el("reports").hidden=true;el("reportsBtn").className="";el("stats").hidden=false
  el('workspace').hidden=history;el('history').hidden=!history;el('done').hidden=true
- renderNav(history?'sales':'sell')
- if(el('customerBox').parentElement===el('otherPage'))el('buyerAnchor').after(el('customerBox'))
- el('otherPage').hidden=true
+ el('sales').className=history?'active':'';el('sell').className=history?'':'active'
  el('title').textContent=history?'Sales history':'Point of sale'
  el('history').innerHTML=report()+(orders.map((o,i)=>'<div class="between"><span>Sale #'+(i+1)+(o.buyer?' · '+escapeText(o.buyer.name):'')+'<small>'+o.time+'</small></span><strong>'+money(o.total-o.refunded)+'</strong><button onclick="receipt('+i+')">Receipt</button><button onclick="returnsFor('+i+')">Returns</button></div>').reverse().join('')||'<div class="empty">Completed sales will appear here.</div>')
  bill()
@@ -573,31 +444,10 @@ el('pay').onclick=()=>{
  setBuyer(-1);el('cash').value='';draw();receipt(count-1)
 }
 draw()
-let demoActive=false
-function openAccount(){
-  if(demoActive){
-    demoActive=false
-    document.getElementById('accountBtn').textContent='Log in'
-    document.querySelector('.tools .demo').textContent='Sample data'
-    return
-  }
-  document.getElementById('accountError').hidden=true
-  document.getElementById('demoName').value=''
-  document.getElementById('demoPin').value=''
-  document.getElementById('account').showModal()
-}
-function demoLogin(){
-  const field=id=>document.getElementById(id)
-  const ok=field('demoName').value.trim()==='demo'&&field('demoPin').value==='1234'
-  field('demoPin').value=''
-  if(!ok){
-    field('accountError').hidden=false
-    field('accountError').textContent='Check the sample username and PIN.'
-    return
-  }
-  demoActive=true
-  field('accountBtn').textContent='Log out'
-  document.querySelector('.tools .demo').textContent='Demo user'
-  field('account').close()
-}
-</script></body></html>
+</script></body></html>`
+const server=createServer((req,res)=>{
+  if(req.url.split("?")[0]!=="/")return res.writeHead(404).end()
+  res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"})
+  res.end(page)
+})
+server.listen(Number(process.env.PORT||5181),"127.0.0.1",()=>console.log("http://127.0.0.1:"+server.address().port+"/"))

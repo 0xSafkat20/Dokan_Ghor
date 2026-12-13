@@ -25,12 +25,26 @@ async function login(username,password){
  const page=await send("/login")
  const _csrf=page.match(/name="_csrf" value="([^"]+)"/)[1]
  await send("/login","POST",new URLSearchParams({username,password,_csrf}),302)
- if(!apiOnly) assert.match(await send("/"),/id="root"/)
+ if(!apiOnly) {
+   const page=await send("/")
+   assert.match(page,/id="root"/)
+   assert.match(page,/assets\/boot\.js/)
+ }
  const api=(path,...args)=>send("/api/v1/"+path,...args)
  const session=await api("session")
  assert.equal(session.user,username)
  csrf=session.csrf
  return api
+}
+if(!apiOnly){
+ const storefront=await fetch(origin+"/store")
+ assert.equal(storefront.status,200)
+ assert.match(await storefront.text(),/assets\/boot\.js/)
+ const legacy=await fetch(origin+"/store.html")
+ assert.equal(legacy.url,origin+"/store")
+ const entry=await fetch(origin+"/assets/boot.js")
+ assert.equal(entry.status,200)
+ assert.match(await entry.text(),/import\(/)
 }
 const owner=await login("admin",password)
 const {day}=await owner("dashboard"),month=day.slice(0,7)

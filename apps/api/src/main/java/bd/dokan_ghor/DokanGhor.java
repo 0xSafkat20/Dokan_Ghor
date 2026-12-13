@@ -23,6 +23,22 @@ public class DokanGhor {
 
     public static void main(String[] args) { SpringApplication.run(DokanGhor.class, args); }
 
+    @GetMapping(value={"/","/store"},produces="text/html;charset=UTF-8")
+    String page(HttpServletRequest request){
+        return """
+            <!doctype html><html lang="en"><head><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#6546e8">
+            <title>Dokan Ghor | %s</title></head><body><div id="root"></div>
+            <script type="module" src="/assets/boot.js"></script></body></html>
+            """.formatted("/store".equals(request.getServletPath())?"Shop":"Retail workspace");
+    }
+
+    @GetMapping({"/store.html","/index.html"})
+    void legacyPage(HttpServletRequest request,HttpServletResponse response) throws java.io.IOException {
+        response.sendRedirect(request.getRequestURI().endsWith("/store.html")?"/store":"/");
+    }
+
     @Bean
     SecurityFilterChain security(HttpSecurity http, Accounts accounts) throws Exception {
         var validateSession=new OncePerRequestFilter() {
@@ -43,7 +59,7 @@ public class DokanGhor {
         };
         return http.addFilterBefore(validateSession,AuthorizationFilter.class)
             .authorizeHttpRequests(a -> a
-            .requestMatchers("/store.html","/assets/**","/api/v1/store","/api/v1/store/photo/*","/app.webmanifest","/shop.svg","/sw.js").permitAll()
+            .requestMatchers("/store","/store.html","/assets/**","/api/v1/store","/api/v1/store/photo/*","/app.webmanifest","/shop.svg","/sw.js").permitAll()
             .requestMatchers("/api/v1/customers/*/sales").hasRole("ADMIN")
             .requestMatchers("/api/v1/analytics","/api/v1/analytics/**","/api/v1/returns","/api/v1/returns/**","/api/v1/team","/api/v1/team/**").hasRole("ADMIN")
             .requestMatchers("/api/v1/orders","/api/v1/orders/**").hasAnyRole("ADMIN","ORDER_HANDLER")

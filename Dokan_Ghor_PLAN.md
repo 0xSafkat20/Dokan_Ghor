@@ -1,5 +1,9 @@
 # Dokan_Ghor | Retail software master plan
 
+## Execution order
+
+Follow [Windows setup](START_HERE.md), then work through the [milestones and acceptance tests](docs/milestones.md). Record dependencies, assignments and results in the [CSV tracker](docs/milestones.csv). Version 2.5 requires a successful restore before live trading.
+
 **13 December 2026 · Working tree · 2.4.0-rc.1 plus V14 and V15 · Single-shop pilot**
 
 **Release decision: hold production rollout.** The local application can receive individual garments, reserve them online, sell them at the counter, track refunds and record payroll. The next release should prove that staff can complete those tasks on shop devices and that the owner can restore the business after a failure. Multi-branch operations and subscription sales come later.
@@ -15,7 +19,7 @@ Serve one Bangladesh clothing shop with an owner, 6–10 employees, one shared c
 | Source of truth | PostgreSQL behind the authenticated Spring application. Standalone previews contain samples. |
 | Money and time | Integer poisha, BDT display, Asia/Dhaka business days. Keep instants and business dates distinct. |
 | Versioning | The package still says 2.4.0-rc.1. V14 and V15 are database revisions. Release numbers below are targets. |
-| Verification | Last local run passed 37 core, 4 preview, 1 embedded database and 10 Spring tests. React and Maven builds, live HTTP checks and restart persistence passed. |
+| Verification | Local runs passed 38 core, 4 preview, 1 embedded database and 10 Spring tests. React and Maven builds, live HTTP checks and restart persistence passed. |
 | Limits of evidence | Browser interaction timed out. Physical printer, mobile camera, Docker deployment, restore drill, load capacity and production hosting remain unverified. Dependencies came from a matching local lockfile. |
 | Delivery | GitHub write was rejected. The earlier integration bundle predates this document. Check the upstream commit and CI before calling anything released. |
 

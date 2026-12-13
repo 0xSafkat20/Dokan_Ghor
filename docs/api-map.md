@@ -4,7 +4,7 @@
 
 Snapshot of 55 annotated handlers through V15. Access is the route minimum. Ownership, inventory, date and state checks still apply inside handlers. The server also handles form POST /login and POST /logout. Send a session cookie and CSRF token for changes, including public order submission. Use the login page token for sign-in, /api/v1/session for staff and /api/v1/store for shoppers.
 
-The management app opens at / and the public catalogue at /store.html. Prices, delivery charges and salary amounts use integer poisha. Do not retry uncertain payment outcomes with a new identifier. Check the receipt or order state first.
+The management app opens at / and the public catalogue at /store. Prices, delivery charges and salary amounts use integer poisha. Do not retry uncertain payment outcomes with a new identifier. Check the receipt or order state first.
 
 | Method | Path | Minimum access | Implementation |
 |---|---|---|---|

@@ -111,6 +111,3 @@ Database changes are versioned as Flyway migrations, so schema evolution is revi
 3. **Payments** — mobile-banking/card payment recording for website orders.
 4. **Owner reporting** — richer profit, stock-ageing, and staff-cost reports.
 
----
-
-Built by [Safkat Khan](https://github.com/0xSafkat20). See [docs/](docs/) for milestones and planning.
